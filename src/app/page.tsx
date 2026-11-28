@@ -1524,10 +1524,10 @@ export default function Page() {
                     syncStatus === "syncing"
                       ? "Guardando en la nube..."
                       : syncStatus === "synced"
-                      ? "Guardado en la nube"
-                      : syncStatus === "error"
-                      ? "Error de sincronización"
-                      : "Conectado"
+                        ? "Guardado en la nube"
+                        : syncStatus === "error"
+                          ? "Error de sincronización"
+                          : "Conectado"
                   }
                 />
               </button>
@@ -1550,7 +1550,7 @@ export default function Page() {
                       className="user-dropdown-btn"
                       onClick={handleManualSyncNow}
                     >
-                      🔄 Sincronizar ahora
+                      🔄 Sincronizar datos
                     </button>
                     <button
                       type="button"

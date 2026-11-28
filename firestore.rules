@@ -8,6 +8,7 @@ service cloud.firestore {
         'Aprobada',
         'Final',
         'Final (ignorar)',
+        'En curso',
         'No la voy a cursar',
         'No cursada'
       ];
@@ -24,6 +25,9 @@ service cloud.firestore {
           'approvedCount',
           'totalCount',
           'subjectStatuses',
+          'subjectGrades',
+          'failedCount',
+          'showPromedio',
           'numSubjects',
           'semester',
           'intermediatePriority'
@@ -41,6 +45,9 @@ service cloud.firestore {
         slot.totalCount <= 100 &&
         slot.subjectStatuses is map &&
         slot.subjectStatuses.size() <= 100 &&
+        (!('subjectGrades' in slot) || (slot.subjectGrades is map && slot.subjectGrades.size() <= 100)) &&
+        (!('failedCount' in slot) || (slot.failedCount is int && slot.failedCount >= 0 && slot.failedCount <= 200)) &&
+        (!('showPromedio' in slot) || slot.showPromedio is bool) &&
         (!('numSubjects' in slot) || slot.numSubjects == null || (slot.numSubjects is int && slot.numSubjects >= 1 && slot.numSubjects <= 20)) &&
         (!('semester' in slot) || slot.semester in [1, 2, 3]) &&
         (!('intermediatePriority' in slot) || slot.intermediatePriority is bool)
@@ -52,6 +59,9 @@ service cloud.firestore {
         active.keys().hasAll(['subjectStatuses', 'numSubjects', 'semester', 'intermediatePriority']) &&
         active.keys().hasOnly([
           'subjectStatuses',
+          'subjectGrades',
+          'failedCount',
+          'showPromedio',
           'numSubjects',
           'semester',
           'intermediatePriority',
@@ -61,6 +71,9 @@ service cloud.firestore {
         ]) &&
         active.subjectStatuses is map &&
         active.subjectStatuses.size() <= 100 &&
+        (!('subjectGrades' in active) || (active.subjectGrades is map && active.subjectGrades.size() <= 100)) &&
+        (!('failedCount' in active) || (active.failedCount is int && active.failedCount >= 0 && active.failedCount <= 200)) &&
+        (!('showPromedio' in active) || active.showPromedio is bool) &&
         (active.numSubjects == null || (active.numSubjects is int && active.numSubjects >= 1 && active.numSubjects <= 20)) &&
         active.semester in [1, 2, 3] &&
         active.intermediatePriority is bool &&

@@ -520,7 +520,13 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  justify-content: flex-end;
+  justify-content: center;
+  width: 100%;
+}
+
+.conflict-actions .main-btn {
+  flex: 1 1 200px;
+  justify-content: center;
 }
 
 .accessibility-options {

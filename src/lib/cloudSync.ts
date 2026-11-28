@@ -274,6 +274,25 @@ export function countApprovedInStatuses(statuses: Record<number, SubjectStatus>)
   return count;
 }
 
+function deepEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (typeof a !== "object") return false;
+
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((item, idx) => deepEqual(item, b[idx]));
+  }
+
+  const objA = a as Record<string, unknown>;
+  const objB = b as Record<string, unknown>;
+  const keysA = Object.keys(objA).filter(k => objA[k] !== undefined);
+  const keysB = Object.keys(objB).filter(k => objB[k] !== undefined);
+
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every(k => Object.prototype.hasOwnProperty.call(objB, k) && deepEqual(objA[k], objB[k]));
+}
+
 export function areStatesEquivalent(
   aActive: UserActiveState,
   aSlots: Record<number, SaveState | null>,
@@ -283,7 +302,7 @@ export function areStatesEquivalent(
   const normA = buildCloudPayload(aActive, aSlots);
   const normB = buildCloudPayload(bActive, bSlots);
   return (
-    JSON.stringify(normA.activeState) === JSON.stringify(normB.activeState) &&
-    JSON.stringify(normA.saveSlots) === JSON.stringify(normB.saveSlots)
+    deepEqual(normA.activeState, normB.activeState) &&
+    deepEqual(normA.saveSlots, normB.saveSlots)
   );
 }

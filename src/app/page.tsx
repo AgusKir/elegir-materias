@@ -434,7 +434,12 @@ export default function Page() {
 
       try {
         const localSnapshot = readLocalStateSnapshot();
-        const cloudData = await fetchUserCloudData(firebaseUser.uid);
+        const cloudData = await Promise.race([
+          fetchUserCloudData(firebaseUser.uid),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("FIRESTORE_TIMEOUT")), 10000)
+          ),
+        ]);
 
         if (!cloudData) {
           await saveUserCloudData(firebaseUser.uid, localSnapshot.activeState, localSnapshot.saveSlots);
@@ -462,6 +467,7 @@ export default function Page() {
           setSyncStatus("synced");
           showToast("Progreso sincronizado desde tu cuenta de Google.");
         } else {
+          setSyncStatus("idle");
           setSyncConflictModal({ cloudData });
         }
       } catch (err) {

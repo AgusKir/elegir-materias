@@ -1,7 +1,20 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { SubjectStatus, SubjectData, CalculationResult, ActiveTab, ParsedResultItem, SaveState, UserActiveState } from "../types";
+import {
+  SubjectStatus,
+  SubjectData,
+  CalculationResult,
+  ActiveTab,
+  ParsedResultItem,
+  SaveState,
+  UserActiveState,
+  PublicProfile,
+  FriendRequestDoc,
+  FriendshipDoc,
+  FriendSnapshot,
+  FriendView,
+} from "../types";
 
 import {
   PlanDeEstudios,
@@ -12,6 +25,18 @@ import {
 } from "../utils/planDeEstudios";
 import SubjectGraphMap from "../components/SubjectGraphMap";
 import GradeInput from "../components/GradeInput";
+import ProfileSetupModal from "../components/ProfileSetupModal";
+import FriendsDrawer from "../components/FriendsDrawer";
+import FriendMapModal from "../components/FriendMapModal";
+import {
+  ensurePublicProfile,
+  fetchPublicProfile,
+  subscribeToFriendRequests,
+  subscribeToFriendSnapshot,
+  subscribeToFriendships,
+  subscribeToMyProfile,
+  syncFriendSnapshot,
+} from "../lib/friends";
 import {
   auth,
   isFirebaseConfigured,
@@ -227,6 +252,17 @@ export default function Page() {
   } | null>(null);
   const isAutoSyncReadyRef = useRef<boolean>(false);
   const skipNextAutoSaveRef = useRef<boolean>(false);
+
+  // Social / Friendship system state
+  const [myProfile, setMyProfile] = useState<PublicProfile | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState<boolean>(false);
+  const [showProfileModal, setShowProfileModal] = useState<boolean>(false);
+  const [showFriendsDrawer, setShowFriendsDrawer] = useState<boolean>(false);
+  const [friendMapTarget, setFriendMapTarget] = useState<FriendView | null>(null);
+  const [friendRequests, setFriendRequests] = useState<FriendRequestDoc[]>([]);
+  const [friendships, setFriendships] = useState<FriendshipDoc[]>([]);
+  const [socialProfiles, setSocialProfiles] = useState<Record<string, PublicProfile>>({});
+  const [friendSnapshots, setFriendSnapshots] = useState<Record<string, FriendSnapshot | null>>({});
 
   const prereqsMap = useMemo(() => getPrerequisitesMap(), []);
 
@@ -588,7 +624,9 @@ export default function Page() {
       }
     }, 1000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [
     mounted,
     user,
@@ -604,6 +642,132 @@ export default function Page() {
     colorMode,
     colorBlindMode,
     collapsedYears
+  ]);
+
+  // Social subscriptions (profile, requests, friendships)
+  useEffect(() => {
+    if (!user) {
+      setMyProfile(null);
+      setProfileLoaded(false);
+      setShowProfileModal(false);
+      setFriendRequests([]);
+      setFriendships([]);
+      setSocialProfiles({});
+      setFriendSnapshots({});
+      return;
+    }
+
+    let active = true;
+    ensurePublicProfile({
+      uid: user.uid,
+      displayName: user.displayName,
+      photoURL: user.photoURL,
+    })
+      .then((profile) => {
+        if (!active) return;
+        if (profile) {
+          setMyProfile(profile);
+          setProfileLoaded(true);
+        }
+      })
+      .catch((err) => {
+        console.error("Error ensuring public profile:", err);
+      });
+
+    const unsubProfile = subscribeToMyProfile(user.uid, (profile) => {
+      if (!active) return;
+      setMyProfile(profile);
+      setProfileLoaded(true);
+    });
+    const unsubRequests = subscribeToFriendRequests(user.uid, (reqs) => {
+      if (!active) return;
+      setFriendRequests(reqs);
+    });
+    const unsubFriendships = subscribeToFriendships(user.uid, (ships) => {
+      if (!active) return;
+      setFriendships(ships);
+    });
+
+    return () => {
+      active = false;
+      unsubProfile();
+      unsubRequests();
+      unsubFriendships();
+    };
+  }, [user]);
+
+  // Fetch public profiles for all friends and pending request counterparties
+  useEffect(() => {
+    if (!user) return;
+    const neededUids = new Set<string>();
+    friendRequests.forEach((r) => {
+      const other = r.fromUid === user.uid ? r.toUid : r.fromUid;
+      neededUids.add(other);
+    });
+    friendships.forEach((f) => {
+      const other = f.users.find((u) => u !== user.uid);
+      if (other) neededUids.add(other);
+    });
+
+    let cancelled = false;
+    neededUids.forEach((uid) => {
+      if (socialProfiles[uid]) return;
+      fetchPublicProfile(uid)
+        .then((prof) => {
+          if (!cancelled && prof) {
+            setSocialProfiles((prev) => ({ ...prev, [uid]: prof }));
+          }
+        })
+        .catch(() => { });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, friendRequests, friendships, socialProfiles]);
+
+  // Subscribe to each friend's academic snapshot in real time
+  useEffect(() => {
+    if (!user) return;
+    const friendUids = friendships
+      .map((f) => f.users.find((u) => u !== user.uid))
+      .filter((u): u is string => Boolean(u));
+
+    const unsubs = friendUids.map((fUid) =>
+      subscribeToFriendSnapshot(fUid, (snap) => {
+        setFriendSnapshots((prev) => ({ ...prev, [fUid]: snap }));
+      })
+    );
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [user, friendships]);
+
+  // Sync my own friendSnapshot whenever my subjects, grades, or privacy flags change
+  useEffect(() => {
+    if (!mounted || !user || !myProfile) return;
+    const timer = setTimeout(() => {
+      syncFriendSnapshot({
+        uid: user.uid,
+        subjectStatuses,
+        subjectGrades,
+        failedCount,
+        allowViewMap: myProfile.allowViewMap,
+        allowViewPromedio: myProfile.allowViewPromedio,
+      }).catch((err) => {
+        console.error("Friend snapshot sync error:", err);
+      });
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, [
+    mounted,
+    user,
+    myProfile,
+    subjectStatuses,
+    subjectGrades,
+    failedCount,
   ]);
 
   // Close user menu dropdown on outside click
@@ -1703,6 +1867,35 @@ export default function Page() {
     return map;
   }, [allAvailableSubjects, semester]);
 
+  const myEnCursoIds = useMemo(() => {
+    return ALL_SUBJECT_IDS.filter((id) => subjectStatuses[id] === "En curso");
+  }, [subjectStatuses]);
+
+  const incomingFriendRequestsCount = useMemo(() => {
+    if (!user) return 0;
+    return friendRequests.filter((r) => r.toUid === user.uid).length;
+  }, [friendRequests, user]);
+
+  const friendViews: FriendView[] = useMemo(() => {
+    if (!user) return [];
+    return friendships
+      .map((f) => {
+        const friendUid = f.users.find((u) => u !== user.uid);
+        if (!friendUid) return null;
+        const profile = socialProfiles[friendUid];
+        if (!profile) return null;
+        return {
+          uid: friendUid,
+          pairId: f.pairId,
+          profile,
+          snapshot: friendSnapshots[friendUid] ?? null,
+        };
+      })
+      .filter((item): item is FriendView => item !== null);
+  }, [user, friendships, socialProfiles, friendSnapshots]);
+
+  const needsUsernameOnboarding = Boolean(user && profileLoaded && !myProfile?.username);
+
   if (!mounted) {
     return (
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh" }}>
@@ -1729,7 +1922,8 @@ export default function Page() {
 
       {/* Top action toggles */}
       <div className="top-actions">
-        {/* Google Account Sign-In / User Menu */}
+        <div className="top-actions-left">
+          {/* Google Account Sign-In / User Menu */}
         <div className="auth-menu-container" ref={userMenuRef}>
           {user ? (
             <>
@@ -1753,7 +1947,7 @@ export default function Page() {
                   </span>
                 )}
                 <span className="user-name-label">
-                  {user.displayName?.split(" ")[0] || "Mi cuenta"}
+                  {myProfile?.displayName?.split(" ")[0] || user.displayName?.split(" ")[0] || "Mi cuenta"}
                 </span>
                 <span
                   className={`sync-dot sync-${syncStatus}`}
@@ -1772,7 +1966,12 @@ export default function Page() {
               {showUserMenu && (
                 <div className="user-dropdown glass-card">
                   <div className="user-dropdown-header">
-                    <div className="user-dropdown-name">{user.displayName || "Usuario de Google"}</div>
+                    <div className="user-dropdown-name">
+                      {myProfile?.displayName || user.displayName || "Usuario de Google"}
+                    </div>
+                    {myProfile?.username && (
+                      <div className="user-dropdown-username">@{myProfile.username}</div>
+                    )}
                     <div className="user-dropdown-email">{user.email}</div>
                     <div className={`user-sync-badge sync-${syncStatus}`}>
                       {syncStatus === "syncing" && "⏳ Guardando en la nube..."}
@@ -1782,6 +1981,16 @@ export default function Page() {
                     </div>
                   </div>
                   <div className="user-dropdown-actions">
+                    <button
+                      type="button"
+                      className="user-dropdown-btn"
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        setShowProfileModal(true);
+                      }}
+                    >
+                      ⚙️ Perfil y privacidad
+                    </button>
                     <button
                       type="button"
                       className="user-dropdown-btn"
@@ -1829,6 +2038,24 @@ export default function Page() {
               <span>{authLoading ? "Cargando..." : "Iniciar sesión"}</span>
             </button>
           )}
+        </div>
+
+        {/* Friends Drawer Toggle */}
+        <button
+          type="button"
+          className="friends-top-btn"
+          onClick={() => setShowFriendsDrawer(true)}
+          title="Amigos y materias en curso"
+          aria-label="Abrir panel de amigos"
+        >
+          <span className="friends-top-icon" aria-hidden="true">👥</span>
+          <span className="friends-top-label">Amigos</span>
+          {incomingFriendRequestsCount > 0 && (
+            <span className="friends-badge" title={`${incomingFriendRequestsCount} solicitudes pendientes`}>
+              {incomingFriendRequestsCount}
+            </span>
+          )}
+        </button>
         </div>
 
         {/* Accessibility Daltonismo Dropdown */}
@@ -2972,6 +3199,61 @@ export default function Page() {
           </div>
         </div>
       )}
+
+      {/* Profile Setup / Username Onboarding & Privacy Modal */}
+      {user && (needsUsernameOnboarding || showProfileModal) && (
+        <ProfileSetupModal
+          key={`${user.uid}-${myProfile?.username ?? "new"}-${showProfileModal}`}
+          isOpen
+          isOnboarding={needsUsernameOnboarding}
+          uid={user.uid}
+          photoURL={user.photoURL}
+          defaultDisplayName={user.displayName || "Estudiante"}
+          currentProfile={myProfile}
+          onClose={() => setShowProfileModal(false)}
+          onSaved={(savedProfile) => {
+            setMyProfile(savedProfile);
+            setShowProfileModal(false);
+            showToast(
+              needsUsernameOnboarding
+                ? `¡Bienvenido @${savedProfile.username}!`
+                : "Perfil y privacidad actualizados."
+            );
+          }}
+          onSignOut={handleGoogleSignOut}
+        />
+      )}
+
+      {/* Friends Drawer */}
+      <FriendsDrawer
+        isOpen={showFriendsDrawer}
+        onClose={() => setShowFriendsDrawer(false)}
+        currentUid={user?.uid ?? null}
+        myUsername={myProfile?.username ?? null}
+        myEnCursoIds={myEnCursoIds}
+        friends={friendViews}
+        requests={friendRequests}
+        requestProfiles={socialProfiles}
+        onOpenFriendMap={(friend) => {
+          setFriendMapTarget(friend);
+        }}
+        onOpenProfileSettings={() => {
+          setShowFriendsDrawer(false);
+          setShowProfileModal(true);
+        }}
+        onSignIn={() => {
+          setShowFriendsDrawer(false);
+          handleGoogleSignIn();
+        }}
+        onToast={showToast}
+      />
+
+      {/* Friend Map Viewer Modal */}
+      <FriendMapModal
+        friend={friendMapTarget}
+        semester={semester}
+        onClose={() => setFriendMapTarget(null)}
+      />
 
       {/* Footer link section */}
       <footer className="footer-section">

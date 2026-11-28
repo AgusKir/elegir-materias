@@ -76,5 +76,53 @@ export interface UserCloudData {
   };
 }
 
+export interface PrivacySettings {
+  allowFriendRequests: boolean;
+  allowViewMap: boolean;
+  allowViewPromedio: boolean;
+}
+
+export interface PublicProfile {
+  uid: string;
+  username: string | null;
+  displayName: string;
+  photoURL: string | null;
+  allowFriendRequests: boolean;
+  allowViewMap: boolean;
+  allowViewPromedio: boolean;
+  updatedAt: number;
+}
+
+export interface FriendSnapshot {
+  enCursoIds: number[];
+  subjectStatuses: Record<string, SubjectStatus>;
+  promedio: string | null;
+  gradedCount: number;
+  updatedAt: number;
+}
+
+export interface FriendRequestDoc {
+  pairId: string;
+  fromUid: string;
+  toUid: string;
+  participants: [string, string];
+  createdAt: number;
+}
+
+export interface FriendshipDoc {
+  pairId: string;
+  users: [string, string];
+  createdAt: number;
+  acceptedBy: string;
+}
+
+export interface FriendView {
+  uid: string;
+  pairId: string;
+  profile: PublicProfile;
+  snapshot: FriendSnapshot | null;
+}
+
+
 
 

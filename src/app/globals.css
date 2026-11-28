@@ -3937,3 +3937,684 @@ body {
     transform: scale(1);
   }
 }
+
+/* =========================================================
+   Social / Friendship System Styles
+   ========================================================= */
+
+.top-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+}
+
+.friends-top-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  box-shadow: var(--shadow-sm);
+}
+
+.friends-top-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--btn-primary-bg);
+}
+
+.friends-top-icon {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  transform: translateY(-2px);
+}
+
+.friends-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.user-dropdown-username {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-color, #818cf8);
+  margin-top: 2px;
+}
+
+/* Profile & Privacy Modal */
+.social-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(5, 8, 16, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.social-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  animation: fadeIn 0.18s ease-out;
+}
+
+.social-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.social-modal-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.social-modal-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.social-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.social-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.social-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.username-input-wrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary, rgba(15, 23, 42, 0.55));
+  overflow: hidden;
+}
+
+.username-input-wrap.flex-1 {
+  flex: 1;
+}
+
+.username-prefix {
+  padding: 0 4px 0 12px;
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 0.92rem;
+  user-select: none;
+}
+
+.social-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary, rgba(15, 23, 42, 0.55));
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.social-input.username-input {
+  border: none;
+  background: transparent;
+  padding-left: 2px;
+}
+
+.social-input:focus,
+.username-input-wrap:focus-within {
+  border-color: var(--accent-color, #6366f1);
+}
+
+.social-field-hint {
+  font-size: 0.78rem;
+  min-height: 18px;
+}
+
+.hint-muted {
+  color: var(--text-secondary);
+}
+
+.hint-ok {
+  color: #22c55e;
+  font-weight: 600;
+}
+
+.hint-error {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+.social-privacy-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.privacy-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+}
+
+.privacy-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.privacy-toggle-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.privacy-toggle-desc {
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.privacy-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #6366f1;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.social-form-error {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  font-size: 0.84rem;
+}
+
+.light-mode .social-form-error {
+  color: #b91c1c;
+}
+
+.social-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.social-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.social-btn.small {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.social-btn.primary {
+  background: #6366f1;
+  color: #fff;
+}
+
+.social-btn.primary:hover:not(:disabled) {
+  background: #4f46e5;
+}
+
+.social-btn.secondary {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.social-btn.danger {
+  background: #ef4444;
+  color: #fff;
+}
+
+/* Friends Drawer */
+.friends-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  background: rgba(5, 8, 16, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: flex-start;
+}
+
+.friends-drawer {
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-right: 1px solid var(--border-color);
+  box-shadow: 16px 0 48px rgba(0, 0, 0, 0.4);
+  animation: fadeIn 0.16s ease-out;
+}
+
+.friends-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.friends-drawer-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.friends-drawer-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.friends-drawer-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.friends-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.friends-empty-state {
+  padding: 32px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.add-friend-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.add-friend-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.add-friend-feedback {
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.add-friend-feedback.ok {
+  color: #22c55e;
+}
+
+.add-friend-feedback.error {
+  color: #ef4444;
+}
+
+.friends-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.friends-section-title {
+  margin: 0;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.friends-empty-hint {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-color);
+  text-align: center;
+}
+
+.friends-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.friend-request-card,
+.friend-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.025);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.friend-request-card {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.friend-request-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.friend-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.friend-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.friend-avatar,
+.friend-avatar-fallback {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.friend-avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #6366f1;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.friend-name-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.friend-display-name {
+  font-weight: 700;
+  font-size: 0.94rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.friend-username {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.friend-promedio-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ade80;
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.light-mode .friend-promedio-pill {
+  color: #15803d;
+}
+
+.friend-private-tag {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+
+.friend-encurso-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.friend-encurso-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.friend-match-count {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+.light-mode .friend-match-count {
+  color: #b45309;
+}
+
+.friend-no-encurso {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.friend-encurso-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.friend-subject-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.77rem;
+  font-weight: 500;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.friend-subject-chip.match {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.light-mode .friend-subject-chip.match {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(217, 119, 6, 0.6);
+  color: #92400e;
+}
+
+.match-star {
+  color: #fbbf24;
+  font-size: 0.8rem;
+}
+
+.friend-card-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.friend-remove-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  cursor: pointer;
+  text-decoration: underline;
+  opacity: 0.8;
+}
+
+.friend-remove-link:hover {
+  color: #ef4444;
+  opacity: 1;
+}
+
+.friend-remove-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+/* Friend Map Modal */
+.friend-map-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  background: rgba(5, 8, 16, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.friend-map-modal {
+  width: 100%;
+  max-width: 1320px;
+  height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary, #0f172a);
+  color: var(--text-primary);
+  overflow: hidden;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.friend-map-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.friend-map-modal-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.friend-map-modal-body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+}
+
+@media (max-width: 600px) {
+  .friends-top-label {
+    display: none;
+  }
+  .friend-map-modal-backdrop {
+    padding: 6px;
+  }
+  .friend-map-modal {
+    height: 94vh;
+  }
+}

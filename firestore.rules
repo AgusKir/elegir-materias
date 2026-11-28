@@ -98,6 +98,76 @@ service cloud.firestore {
         isValidSaveSlot(data.saveSlots['3'], 3);
     }
 
+    function getPairId(uid1, uid2) {
+      return uid1 < uid2 ? uid1 + '_' + uid2 : uid2 + '_' + uid1;
+    }
+
+    function isFriends(uid1, uid2) {
+      return exists(/databases/$(database)/documents/friendships/$(getPairId(uid1, uid2)));
+    }
+
+    function isValidUsernameDoc(data, usernameLower) {
+      return data is map &&
+        data.keys().hasAll(['uid', 'username', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'username', 'updatedAt']) &&
+        usernameLower.matches('^[a-z0-9_.]{3,20}$') &&
+        data.uid == request.auth.uid &&
+        data.username == usernameLower &&
+        data.updatedAt is int &&
+        data.updatedAt > 0;
+    }
+
+    function isValidPublicProfile(data, expectedUid) {
+      return data is map &&
+        data.keys().hasAll([
+          'uid',
+          'username',
+          'displayName',
+          'photoURL',
+          'allowFriendRequests',
+          'allowViewMap',
+          'allowViewPromedio',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'username',
+          'displayName',
+          'photoURL',
+          'allowFriendRequests',
+          'allowViewMap',
+          'allowViewPromedio',
+          'updatedAt'
+        ]) &&
+        data.uid == expectedUid &&
+        (data.username == null || (data.username is string && data.username.matches('^[a-z0-9_.]{3,20}$'))) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 40 &&
+        (data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 512)) &&
+        data.allowFriendRequests is bool &&
+        data.allowViewMap is bool &&
+        data.allowViewPromedio is bool &&
+        data.updatedAt is int &&
+        data.updatedAt > 0;
+    }
+
+    function isValidFriendSnapshot(data) {
+      return data is map &&
+        data.keys().hasAll(['enCursoIds', 'subjectStatuses', 'promedio', 'gradedCount', 'updatedAt']) &&
+        data.keys().hasOnly(['enCursoIds', 'subjectStatuses', 'promedio', 'gradedCount', 'updatedAt']) &&
+        data.enCursoIds is list &&
+        data.enCursoIds.size() <= 100 &&
+        data.subjectStatuses is map &&
+        data.subjectStatuses.size() <= 100 &&
+        (data.promedio == null || (data.promedio is string && data.promedio.size() <= 8)) &&
+        data.gradedCount is int &&
+        data.gradedCount >= 0 &&
+        data.gradedCount <= 100 &&
+        data.updatedAt is int &&
+        data.updatedAt > 0;
+    }
+
     // Each authenticated user can only read, write, and delete their own document,
     // and every write is strictly validated against the expected schema and size limits.
     match /users/{userId} {
@@ -105,6 +175,78 @@ service cloud.firestore {
       allow create, update: if request.auth != null &&
         request.auth.uid == userId &&
         isValidUserData(request.resource.data);
+    }
+
+    // Unique username reservations (lowercase).
+    match /usernames/{usernameLower} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && isValidUsernameDoc(request.resource.data, usernameLower);
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    // Public profile & privacy flags (needed for username/friend lookup & request display).
+    match /publicProfiles/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null &&
+        request.auth.uid == uid &&
+        isValidPublicProfile(request.resource.data, uid);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Friend-only academic snapshot (En curso subjects, optional Mapa statuses, optional Promedio).
+    match /friendSnapshots/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isFriends(request.auth.uid, uid));
+      allow create, update: if request.auth != null &&
+        request.auth.uid == uid &&
+        isValidFriendSnapshot(request.resource.data);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Pending friend requests (canonical pairId = sortedUid1_sortedUid2).
+    match /friendRequests/{pairId} {
+      allow get: if request.auth != null && (resource == null || request.auth.uid in resource.data.participants);
+      allow list: if request.auth != null && request.auth.uid in resource.data.participants;
+      allow create: if request.auth != null &&
+        request.resource.data.keys().hasAll(['fromUid', 'toUid', 'participants', 'createdAt']) &&
+        request.resource.data.keys().hasOnly(['fromUid', 'toUid', 'participants', 'createdAt']) &&
+        request.resource.data.fromUid == request.auth.uid &&
+        request.resource.data.toUid is string &&
+        request.resource.data.toUid != request.auth.uid &&
+        request.resource.data.participants is list &&
+        request.resource.data.participants.size() == 2 &&
+        request.resource.data.fromUid in request.resource.data.participants &&
+        request.resource.data.toUid in request.resource.data.participants &&
+        request.resource.data.participants[0] < request.resource.data.participants[1] &&
+        pairId == request.resource.data.participants[0] + '_' + request.resource.data.participants[1] &&
+        request.resource.data.createdAt is int &&
+        request.resource.data.createdAt > 0 &&
+        !isFriends(request.resource.data.fromUid, request.resource.data.toUid) &&
+        exists(/databases/$(database)/documents/publicProfiles/$(request.resource.data.toUid)) &&
+        get(/databases/$(database)/documents/publicProfiles/$(request.resource.data.toUid)).data.allowFriendRequests == true;
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.uid in resource.data.participants;
+    }
+
+    // Active friendships (canonical pairId = sortedUid1_sortedUid2).
+    match /friendships/{pairId} {
+      allow get: if request.auth != null && (resource == null || request.auth.uid in resource.data.users);
+      allow list: if request.auth != null && request.auth.uid in resource.data.users;
+      allow create: if request.auth != null &&
+        request.resource.data.keys().hasAll(['users', 'createdAt', 'acceptedBy']) &&
+        request.resource.data.keys().hasOnly(['users', 'createdAt', 'acceptedBy']) &&
+        request.resource.data.users is list &&
+        request.resource.data.users.size() == 2 &&
+        request.auth.uid in request.resource.data.users &&
+        request.resource.data.users[0] < request.resource.data.users[1] &&
+        pairId == request.resource.data.users[0] + '_' + request.resource.data.users[1] &&
+        request.resource.data.acceptedBy == request.auth.uid &&
+        request.resource.data.createdAt is int &&
+        request.resource.data.createdAt > 0 &&
+        exists(/databases/$(database)/documents/friendRequests/$(pairId)) &&
+        get(/databases/$(database)/documents/friendRequests/$(pairId)).data.toUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if request.auth != null && request.auth.uid in resource.data.users;
     }
 
     // Deny all other paths by default

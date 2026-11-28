@@ -180,13 +180,14 @@ export const TRANSVERSALES_LINES = [
 interface SubjectGraphMapProps {
   subjectStatuses: Record<number, SubjectStatus>;
   subjectGrades?: Record<number, number>;
-  onStatusChange: (id: number, status: SubjectStatus) => void;
+  onStatusChange?: (id: number, status: SubjectStatus) => void;
   onGradeChange?: (id: number, grade: number | null) => void;
   onBatchStatusChange?: (updates: Record<number, SubjectStatus>) => void;
   recommendedMap: Record<number, ParsedResultItem>;
   availableMap: Record<number, ParsedResultItem>;
   semester: number;
   onNavigateToCalculator?: () => void;
+  readOnly?: boolean;
 }
 
 export default function SubjectGraphMap({
@@ -197,17 +198,29 @@ export default function SubjectGraphMap({
   onBatchStatusChange,
   recommendedMap,
   availableMap,
-  semester
+  semester,
+  readOnly = false
 }: SubjectGraphMapProps) {
   const [selectedSubjectId, setSelectedSubjectId] = useState<number | null>(null);
   const [hoveredSubjectId, setHoveredSubjectId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [showAllConnections, setShowAllConnections] = useState<boolean>(false);
-  const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [zoomLevel, setZoomLevel] = useState<number>(() => {
+    if (readOnly || typeof window === "undefined") return 1;
+    const saved = localStorage.getItem("mapZoomLevel");
+    const parsed = saved ? parseFloat(saved) : NaN;
+    return Number.isFinite(parsed) && parsed >= 0.4 && parsed <= 2 ? parsed : 1;
+  });
+
+  useEffect(() => {
+    if (readOnly) return;
+    localStorage.setItem("mapZoomLevel", String(zoomLevel));
+  }, [zoomLevel, readOnly]);
   const [recentlyChangedId, setRecentlyChangedId] = useState<number | null>(null);
   const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleModalStatusChange = (id: number, status: SubjectStatus) => {
+    if (readOnly || !onStatusChange) return;
     onStatusChange(id, status);
     setRecentlyChangedId(id);
     if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
@@ -541,6 +554,7 @@ export default function SubjectGraphMap({
         }}
         onDoubleClick={(e) => {
           e.stopPropagation();
+          if (readOnly || !onStatusChange) return;
           if (clickTimeoutRef.current) {
             clearTimeout(clickTimeoutRef.current);
             clickTimeoutRef.current = null;
@@ -705,10 +719,11 @@ export default function SubjectGraphMap({
                 <div key={col.id} className="plane-semester-column">
                   <div
                     className="plane-semester-header"
-                    style={{ cursor: "pointer", userSelect: "none" }}
-                    title="Doble clic para aprobar toda la columna (o deshacer)"
+                    style={readOnly ? undefined : { cursor: "pointer", userSelect: "none" }}
+                    title={readOnly ? undefined : "Doble clic para aprobar toda la columna (o deshacer)"}
                     onDoubleClick={(e) => {
                       e.stopPropagation();
+                      if (readOnly || !onStatusChange) return;
                       const prevStatuses = columnUndoRef.current[col.id];
                       if (prevStatuses) {
                         if (onBatchStatusChange) {
@@ -808,7 +823,8 @@ export default function SubjectGraphMap({
               </div>
             )}
 
-            {/* Quick Status Changers */}
+            {/* Quick Status Changers (hidden in readOnly friend mode) */}
+            {!readOnly ? (
             <div className="modal-status-changer">
               <span className="modal-label">Cambiar estado de la materia:</span>
               <div className="modal-status-buttons">
@@ -952,6 +968,11 @@ export default function SubjectGraphMap({
                 )}
               </div>
             </div>
+            ) : (
+              <div className="modal-status-changer">
+                <span className="modal-label">Estado actual: <strong>{selectedSubjectData.status}</strong></span>
+              </div>
+            )}
 
             {/* Prerequisites */}
             <div className="modal-dependencies-section">

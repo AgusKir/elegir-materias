@@ -621,7 +621,7 @@ export const TABLA_NOMBRES = `
 3654	Virtualización de Hardware
 3655	Auditoría y Legislación
 3656	Estadística Aplicada
-3657	Autómatas y Gramática
+3657	Autómatas y Gramáticas
 3658	Programación Concurrente
 3659	Gestión Aplicada al Desarrollo de Software I
 3660	Sistemas Operativos Avanzados

@@ -111,7 +111,7 @@ export const SEMESTER_COLUMNS: SemesterColumn[] = [
     yearNum: 4,
     subjects: [
       { id: 3656, nombre: "Estadística Aplicada" },
-      { id: 3657, nombre: "Autómatas y Gramática" },
+      { id: 3657, nombre: "Autómatas y Gramáticas" },
       { id: 3658, nombre: "Programación Concurrente" },
       { id: 3659, nombre: "Gestión Aplicada al Desarrollo de Software I" },
       { id: 3660, nombre: "Sistemas Operativos Avanzados" },
@@ -179,6 +179,7 @@ export const TRANSVERSALES_LINES = [
 interface SubjectGraphMapProps {
   subjectStatuses: Record<number, SubjectStatus>;
   onStatusChange: (id: number, status: SubjectStatus) => void;
+  onBatchStatusChange?: (updates: Record<number, SubjectStatus>) => void;
   recommendedMap: Record<number, ParsedResultItem>;
   availableMap: Record<number, ParsedResultItem>;
   semester: number;
@@ -188,6 +189,7 @@ interface SubjectGraphMapProps {
 export default function SubjectGraphMap({
   subjectStatuses,
   onStatusChange,
+  onBatchStatusChange,
   recommendedMap,
   availableMap,
   semester
@@ -201,6 +203,9 @@ export default function SubjectGraphMap({
   const containerRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const modalRef = useRef<HTMLDivElement>(null);
+  const subjectUndoRef = useRef<Record<number, { prev: SubjectStatus; next: SubjectStatus }>>({});
+  const columnUndoRef = useRef<Record<string, Record<number, SubjectStatus>>>({});
+  const clickTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Drag-to-scroll (panning) state
   const isDraggingRef = useRef(false);
@@ -507,7 +512,31 @@ export default function SubjectGraphMap({
         onMouseLeave={() => setHoveredSubjectId(null)}
         onClick={() => {
           if (hasDraggedRef.current) return;
-          setSelectedSubjectId(subject.id);
+          if (clickTimeoutRef.current) {
+            clearTimeout(clickTimeoutRef.current);
+          }
+          clickTimeoutRef.current = setTimeout(() => {
+            setSelectedSubjectId(subject.id);
+            clickTimeoutRef.current = null;
+          }, 220);
+        }}
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          if (clickTimeoutRef.current) {
+            clearTimeout(clickTimeoutRef.current);
+            clickTimeoutRef.current = null;
+          }
+          setSelectedSubjectId(null);
+          const currentStatus: SubjectStatus = subjectStatuses[subject.id] || "No cursada";
+          const undoEntry = subjectUndoRef.current[subject.id];
+          if (undoEntry && undoEntry.next === currentStatus) {
+            onStatusChange(subject.id, undoEntry.prev);
+            delete subjectUndoRef.current[subject.id];
+          } else {
+            const nextStatus: SubjectStatus = currentStatus === "Aprobada" ? "No cursada" : "Aprobada";
+            subjectUndoRef.current[subject.id] = { prev: currentStatus, next: nextStatus };
+            onStatusChange(subject.id, nextStatus);
+          }
         }}
       >
         <div className="plane-node-content">
@@ -655,7 +684,42 @@ export default function SubjectGraphMap({
             {SEMESTER_COLUMNS.map(col => {
               return (
                 <div key={col.id} className="plane-semester-column">
-                  <div className="plane-semester-header">
+                  <div
+                    className="plane-semester-header"
+                    style={{ cursor: "pointer", userSelect: "none" }}
+                    title="Doble clic para aprobar toda la columna (o deshacer)"
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      const prevStatuses = columnUndoRef.current[col.id];
+                      if (prevStatuses) {
+                        if (onBatchStatusChange) {
+                          onBatchStatusChange(prevStatuses);
+                        } else {
+                          col.subjects.forEach(s => {
+                            if (prevStatuses[s.id] !== undefined) {
+                              onStatusChange(s.id, prevStatuses[s.id]);
+                            }
+                          });
+                        }
+                        delete columnUndoRef.current[col.id];
+                      } else {
+                        const snapshot: Record<number, SubjectStatus> = {};
+                        const updates: Record<number, SubjectStatus> = {};
+                        col.subjects.forEach(s => {
+                          snapshot[s.id] = subjectStatuses[s.id] || "No cursada";
+                          updates[s.id] = "Aprobada";
+                        });
+                        if (onBatchStatusChange) {
+                          onBatchStatusChange(updates);
+                        } else {
+                          col.subjects.forEach(s => {
+                            onStatusChange(s.id, "Aprobada");
+                          });
+                        }
+                        columnUndoRef.current[col.id] = snapshot;
+                      }
+                    }}
+                  >
                     <div className="plane-year-badge">{col.yearName}</div>
                     <div className="plane-semester-chip">{col.semesterLabel}</div>
                   </div>

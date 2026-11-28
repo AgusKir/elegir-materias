@@ -81,7 +81,7 @@ const SUBJECT_GROUPS = [
     quickSelectIds: [3656, 3657, 3658, 3659, 3660, 3661, 3662, 3663, 3664, 3665, 3666, 3667],
     subjects: [
       { id: 3656, nombre: "Estadística Aplicada" },
-      { id: 3657, nombre: "Autómatas y Gramática" },
+      { id: 3657, nombre: "Autómatas y Gramáticas" },
       { id: 3658, nombre: "Programación Concurrente" },
       { id: 3659, nombre: "Gestión Aplicada al Desarrollo de Software I" },
       { id: 3660, nombre: "Sistemas Operativos Avanzados" },
@@ -347,6 +347,19 @@ export default function Page() {
 
   const removeToast = (id: number) => {
     setToasts(prev => prev.filter(t => t.id !== id));
+  };
+
+  const handleBatchSubjectStatusChange = (updates: Record<number, SubjectStatus>) => {
+    const nextStatuses = { ...subjectStatuses, ...updates };
+    setSubjectStatuses(nextStatuses);
+
+    Object.entries(updates).forEach(([idStr, status]) => {
+      if (status === "No cursada") {
+        localStorage.removeItem(`subject-status-${idStr}`);
+      } else {
+        localStorage.setItem(`subject-status-${idStr}`, status);
+      }
+    });
   };
 
   const handleSubjectStatusChange = (id: number, status: SubjectStatus) => {
@@ -1275,6 +1288,7 @@ export default function Page() {
         <SubjectGraphMap
           subjectStatuses={subjectStatuses}
           onStatusChange={handleSubjectStatusChange}
+          onBatchStatusChange={handleBatchSubjectStatusChange}
           recommendedMap={recommendedMap}
           availableMap={availableMap}
           semester={semester}
@@ -1639,6 +1653,17 @@ export default function Page() {
                         <div className="result-card-heading">
                           <span>Materias recomendadas para cursar:</span>
                           <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              className="btn-next-semester"
+                              onClick={() => {
+                                setActiveTab("mapa");
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
+                              title="Ver las materias recomendadas en el mapa interactivo"
+                            >
+                              🗺️ Ver en mapa
+                            </button>
                             <button
                               type="button"
                               className="btn-next-semester"

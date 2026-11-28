@@ -538,7 +538,6 @@ export default function Page() {
           applyStateToLocal(cloudData.activeState, cloudData.saveSlots);
           isAutoSyncReadyRef.current = true;
           setSyncStatus("synced");
-          showToast("Progreso sincronizado desde tu cuenta de Google.");
         } else {
           setSyncStatus("idle");
           setSyncConflictModal({ cloudData });
@@ -2286,6 +2285,7 @@ export default function Page() {
                                                 value={subjectGrades[subject.id]}
                                                 onChange={(g) => handleSubjectGradeChange(subject.id, g)}
                                                 ariaLabel={`Nota final de ${subject.nombre}`}
+                                                autoFocus={recentlyChangedId === subject.id}
                                               />
                                             ) : (
                                               <button
@@ -2323,6 +2323,7 @@ export default function Page() {
                                             value={subjectGrades[subject.id]}
                                             onChange={(g) => handleSubjectGradeChange(subject.id, g)}
                                             ariaLabel={`Nota final de ${subject.nombre}`}
+                                            autoFocus={recentlyChangedId === subject.id}
                                           />
                                         ) : (
                                           <button
@@ -2366,6 +2367,7 @@ export default function Page() {
                                             value={subjectGrades[subject.id]}
                                             onChange={(g) => handleSubjectGradeChange(subject.id, g)}
                                             ariaLabel={`Nota final de ${subject.nombre}`}
+                                            autoFocus={recentlyChangedId === subject.id}
                                           />
                                         )}
                                         {isFinalGroup && (

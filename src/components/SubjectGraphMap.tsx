@@ -844,6 +844,7 @@ export default function SubjectGraphMap({
                               value={subjectGrades[selectedSubjectData.id]}
                               onChange={(g) => onGradeChange?.(selectedSubjectData.id, g)}
                               ariaLabel={`Nota final de ${selectedSubjectData.nombre}`}
+                              autoFocus
                             />
                           ) : (
                             <button
@@ -881,6 +882,7 @@ export default function SubjectGraphMap({
                           value={subjectGrades[selectedSubjectData.id]}
                           onChange={(g) => onGradeChange?.(selectedSubjectData.id, g)}
                           ariaLabel={`Nota final de ${selectedSubjectData.nombre}`}
+                          autoFocus
                         />
                       ) : (
                         <button
@@ -923,6 +925,7 @@ export default function SubjectGraphMap({
                           value={subjectGrades[selectedSubjectData.id]}
                           onChange={(g) => onGradeChange?.(selectedSubjectData.id, g)}
                           ariaLabel={`Nota final de ${selectedSubjectData.nombre}`}
+                          autoFocus
                         />
                       )}
                       {(selectedSubjectData.status === "Final" || selectedSubjectData.status === "Final (ignorar)") && (

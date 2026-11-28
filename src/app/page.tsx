@@ -2515,19 +2515,19 @@ export default function Page() {
 
       {/* Cloud Sync Conflict Resolution Modal */}
       {syncConflictModal && (
-        <div className="modal-overlay">
+        <div className="modal-backdrop">
           <div className="modal-content glass-card conflict-modal" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h2>☁️ Se encontraron datos en la nube</h2>
+              <h3 className="modal-title">☁️ Se encontraron datos en la nube</h3>
             </div>
             <p className="modal-description">
               Tu cuenta de Google ya tiene progreso guardado, y también tenés cambios locales en este dispositivo. ¿Qué datos querés conservar?
             </p>
             <div className="conflict-comparison-grid">
               <div className="conflict-card">
-                <div className="conflict-card-title">☁️ En tu cuenta de Google</div>
+                <div className="conflict-card-title">☁️ Los de la nube</div>
                 <div className="conflict-card-stat">
-                  <strong>{countApprovedInStatuses(syncConflictModal.cloudData.activeState.subjectStatuses)}</strong> materias aprobadas/final
+                  <strong>{countApprovedInStatuses(syncConflictModal.cloudData.activeState.subjectStatuses)}</strong> materias cargadas
                 </div>
                 <div className="conflict-card-stat">
                   <strong>{[1, 2, 3].filter(id => Boolean(syncConflictModal.cloudData.saveSlots[id])).length}</strong> estados guardados
@@ -2540,12 +2540,12 @@ export default function Page() {
               </div>
 
               <div className="conflict-card">
-                <div className="conflict-card-title">💻 En este dispositivo</div>
+                <div className="conflict-card-title">💻 Los de este dispositivo</div>
                 <div className="conflict-card-stat">
-                  <strong>{countApprovedInStatuses(subjectStatuses)}</strong> materias aprobadas/final
+                  <strong>{countApprovedInStatuses(subjectStatuses)}</strong> materias cargadas
                 </div>
                 <div className="conflict-card-stat">
-                  <strong>{[1, 2, 3].filter(id => Boolean(saveStates[id])).length}</strong> estados guardados
+                  <strong>{[1, 2, 3].filter(id => Boolean(saveStates[id])).length}</strong> estado(s) guardado(s)
                 </div>
                 <div className="conflict-card-date">Estado local actual</div>
               </div>
@@ -2557,14 +2557,14 @@ export default function Page() {
                 className="main-btn btn-primary"
                 onClick={handleResolveConflictUseCloud}
               >
-                ☁️ Cargar datos de la nube
+                ☁️ Usar de la nube
               </button>
               <button
                 type="button"
                 className="main-btn btn-secondary"
                 onClick={handleResolveConflictUseLocal}
               >
-                💻 Usar datos locales (sobrescribir nube)
+                💻 Usar datos locales (sobrescribe la nube)
               </button>
             </div>
           </div>

@@ -1,0 +1,102 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isValidStatus(status) {
+      return status in [
+        'Aprobada',
+        'Final',
+        'Final (ignorar)',
+        'No la voy a cursar',
+        'No cursada'
+      ];
+    }
+
+    function isValidSaveSlot(slot, expectedId) {
+      return slot == null || (
+        slot is map &&
+        slot.keys().hasAll(['slotId', 'timestamp', 'dateFormatted', 'approvedCount', 'totalCount', 'subjectStatuses']) &&
+        slot.keys().hasOnly([
+          'slotId',
+          'timestamp',
+          'dateFormatted',
+          'approvedCount',
+          'totalCount',
+          'subjectStatuses',
+          'numSubjects',
+          'semester',
+          'intermediatePriority'
+        ]) &&
+        slot.slotId == expectedId &&
+        slot.timestamp is int &&
+        slot.timestamp > 0 &&
+        slot.dateFormatted is string &&
+        slot.dateFormatted.size() <= 32 &&
+        slot.approvedCount is int &&
+        slot.approvedCount >= 0 &&
+        slot.approvedCount <= 100 &&
+        slot.totalCount is int &&
+        slot.totalCount >= 0 &&
+        slot.totalCount <= 100 &&
+        slot.subjectStatuses is map &&
+        slot.subjectStatuses.size() <= 100 &&
+        (!('numSubjects' in slot) || slot.numSubjects == null || (slot.numSubjects is int && slot.numSubjects >= 1 && slot.numSubjects <= 20)) &&
+        (!('semester' in slot) || slot.semester in [1, 2, 3]) &&
+        (!('intermediatePriority' in slot) || slot.intermediatePriority is bool)
+      );
+    }
+
+    function isValidActiveState(active) {
+      return active is map &&
+        active.keys().hasAll(['subjectStatuses', 'numSubjects', 'semester', 'intermediatePriority']) &&
+        active.keys().hasOnly([
+          'subjectStatuses',
+          'numSubjects',
+          'semester',
+          'intermediatePriority',
+          'colorMode',
+          'colorBlindMode',
+          'collapsedYears'
+        ]) &&
+        active.subjectStatuses is map &&
+        active.subjectStatuses.size() <= 100 &&
+        (active.numSubjects == null || (active.numSubjects is int && active.numSubjects >= 1 && active.numSubjects <= 20)) &&
+        active.semester in [1, 2, 3] &&
+        active.intermediatePriority is bool &&
+        (!('colorMode' in active) || active.colorMode in ['dark', 'light']) &&
+        (!('colorBlindMode' in active) || active.colorBlindMode in ['none', 'protanopia', 'deuteranopia']) &&
+        (!('collapsedYears' in active) || (active.collapsedYears is map && active.collapsedYears.size() <= 20));
+    }
+
+    function isValidUserData(data) {
+      return data is map &&
+        data.keys().hasAll(['schemaVersion', 'updatedAt', 'activeState', 'saveSlots']) &&
+        data.keys().hasOnly(['schemaVersion', 'updatedAt', 'activeState', 'saveSlots']) &&
+        data.schemaVersion == 1 &&
+        data.updatedAt is int &&
+        data.updatedAt > 0 &&
+        isValidActiveState(data.activeState) &&
+        data.saveSlots is map &&
+        data.saveSlots.keys().hasAll(['1', '2', '3']) &&
+        data.saveSlots.keys().hasOnly(['1', '2', '3']) &&
+        isValidSaveSlot(data.saveSlots['1'], 1) &&
+        isValidSaveSlot(data.saveSlots['2'], 2) &&
+        isValidSaveSlot(data.saveSlots['3'], 3);
+    }
+
+    // Each authenticated user can only read, write, and delete their own document,
+    // and every write is strictly validated against the expected schema and size limits.
+    match /users/{userId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null &&
+        request.auth.uid == userId &&
+        isValidUserData(request.resource.data);
+    }
+
+    // Deny all other paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

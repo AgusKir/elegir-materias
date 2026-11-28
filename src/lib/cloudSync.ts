@@ -1,0 +1,289 @@
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "./firebase";
+import { LISTADO_MATERIAS } from "../utils/planDeEstudios";
+import type { SaveState, SubjectStatus, UserActiveState, UserCloudData } from "../types";
+
+const VALID_SUBJECT_IDS = new Set<number>(
+  LISTADO_MATERIAS.split("\n")
+    .map((line) => parseInt(line.trim().split(":")[0], 10))
+    .filter((id) => !Number.isNaN(id))
+);
+const VALID_STATUSES = new Set<SubjectStatus>([
+  "Aprobada",
+  "Final",
+  "Final (ignorar)",
+  "No la voy a cursar",
+  "No cursada",
+]);
+const VALID_YEAR_KEYS = new Set<string>([
+  "primero",
+  "segundo",
+  "tercero",
+  "cuarto",
+  "quinto",
+  "transversales",
+]);
+
+function sanitizeStatusMap(raw: unknown): Record<number, SubjectStatus> {
+  const result: Record<number, SubjectStatus> = {};
+  if (!raw || typeof raw !== "object") return result;
+
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    const id = Number(key);
+    if (
+      Number.isInteger(id) &&
+      VALID_SUBJECT_IDS.has(id) &&
+      typeof val === "string" &&
+      VALID_STATUSES.has(val as SubjectStatus)
+    ) {
+      result[id] = val as SubjectStatus;
+    }
+  }
+  return result;
+}
+
+function serializeStatusMap(map: Record<number, SubjectStatus>): Record<string, SubjectStatus> {
+  const out: Record<string, SubjectStatus> = {};
+  for (const [key, val] of Object.entries(map)) {
+    const id = Number(key);
+    if (
+      Number.isInteger(id) &&
+      VALID_SUBJECT_IDS.has(id) &&
+      VALID_STATUSES.has(val) &&
+      val !== "No cursada"
+    ) {
+      out[String(id)] = val;
+    }
+  }
+  return out;
+}
+
+function sanitizeNumSubjects(val: unknown): number | null {
+  if (val === null || val === undefined) return null;
+  if (typeof val === "number" && Number.isInteger(val) && val >= 1 && val <= 20) {
+    return val;
+  }
+  return null;
+}
+
+function sanitizeSemester(val: unknown): number {
+  if (val === 1 || val === 2 || val === 3) return val;
+  return 1;
+}
+
+function sanitizeCollapsedYears(raw: unknown): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (VALID_YEAR_KEYS.has(k) && typeof v === "boolean") {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function sanitizeSaveSlot(raw: unknown, expectedSlotId: 1 | 2 | 3): SaveState | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+
+  const timestamp =
+    typeof obj.timestamp === "number" && Number.isFinite(obj.timestamp) && obj.timestamp > 0
+      ? Math.floor(obj.timestamp)
+      : Date.now();
+
+  const dateFormatted =
+    typeof obj.dateFormatted === "string" ? obj.dateFormatted.slice(0, 32) : "";
+
+  const approvedCount =
+    typeof obj.approvedCount === "number" && Number.isInteger(obj.approvedCount) && obj.approvedCount >= 0
+      ? Math.min(obj.approvedCount, 100)
+      : 0;
+
+  const totalCount =
+    typeof obj.totalCount === "number" && Number.isInteger(obj.totalCount) && obj.totalCount >= 0
+      ? Math.min(obj.totalCount, 100)
+      : VALID_SUBJECT_IDS.size;
+
+  const subjectStatuses = sanitizeStatusMap(obj.subjectStatuses);
+
+  const sanitized: SaveState = {
+    slotId: expectedSlotId,
+    timestamp,
+    dateFormatted,
+    approvedCount,
+    totalCount,
+    subjectStatuses,
+  };
+
+  if ("numSubjects" in obj) {
+    sanitized.numSubjects = sanitizeNumSubjects(obj.numSubjects);
+  }
+  if ("semester" in obj) {
+    sanitized.semester = sanitizeSemester(obj.semester);
+  }
+  if ("intermediatePriority" in obj && typeof obj.intermediatePriority === "boolean") {
+    sanitized.intermediatePriority = obj.intermediatePriority;
+  }
+
+  return sanitized;
+}
+
+function serializeSaveSlotForFirestore(slot: SaveState | null, slotId: 1 | 2 | 3): SaveState | null {
+  if (!slot) return null;
+  const serializedStatuses: Record<number, SubjectStatus> = {};
+  for (const [k, v] of Object.entries(serializeStatusMap(slot.subjectStatuses))) {
+    serializedStatuses[Number(k)] = v;
+  }
+
+  const out: SaveState = {
+    slotId,
+    timestamp: Math.max(1, Math.floor(slot.timestamp || Date.now())),
+    dateFormatted: String(slot.dateFormatted || "").slice(0, 32),
+    approvedCount: Math.max(0, Math.min(100, Math.floor(slot.approvedCount || 0))),
+    totalCount: Math.max(0, Math.min(100, Math.floor(slot.totalCount || VALID_SUBJECT_IDS.size))),
+    subjectStatuses: serializedStatuses,
+  };
+
+  if (slot.numSubjects !== undefined) {
+    out.numSubjects = sanitizeNumSubjects(slot.numSubjects);
+  }
+  if (slot.semester !== undefined) {
+    out.semester = sanitizeSemester(slot.semester);
+  }
+  if (typeof slot.intermediatePriority === "boolean") {
+    out.intermediatePriority = slot.intermediatePriority;
+  }
+  return out;
+}
+
+export function buildCloudPayload(
+  active: UserActiveState,
+  saveSlots: Record<number, SaveState | null>
+): UserCloudData {
+  return {
+    schemaVersion: 1,
+    updatedAt: Date.now(),
+    activeState: {
+      subjectStatuses: serializeStatusMap(active.subjectStatuses),
+      numSubjects: sanitizeNumSubjects(active.numSubjects),
+      semester: sanitizeSemester(active.semester),
+      intermediatePriority: Boolean(active.intermediatePriority),
+      colorMode: active.colorMode === "light" ? "light" : "dark",
+      colorBlindMode:
+        active.colorBlindMode === "protanopia" || active.colorBlindMode === "deuteranopia"
+          ? active.colorBlindMode
+          : "none",
+      collapsedYears: sanitizeCollapsedYears(active.collapsedYears),
+    },
+    saveSlots: {
+      "1": serializeSaveSlotForFirestore(saveSlots[1] ?? null, 1),
+      "2": serializeSaveSlotForFirestore(saveSlots[2] ?? null, 2),
+      "3": serializeSaveSlotForFirestore(saveSlots[3] ?? null, 3),
+    },
+  };
+}
+
+export function parseCloudPayload(raw: unknown): {
+  updatedAt: number;
+  activeState: UserActiveState;
+  saveSlots: Record<number, SaveState | null>;
+} | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  if (!obj.activeState || typeof obj.activeState !== "object") return null;
+
+  const activeObj = obj.activeState as Record<string, unknown>;
+  const slotsObj = (obj.saveSlots && typeof obj.saveSlots === "object"
+    ? obj.saveSlots
+    : {}) as Record<string, unknown>;
+
+  const activeState: UserActiveState = {
+    subjectStatuses: sanitizeStatusMap(activeObj.subjectStatuses),
+    numSubjects: sanitizeNumSubjects(activeObj.numSubjects),
+    semester: sanitizeSemester(activeObj.semester),
+    intermediatePriority: Boolean(activeObj.intermediatePriority),
+    colorMode: activeObj.colorMode === "light" ? "light" : "dark",
+    colorBlindMode:
+      activeObj.colorBlindMode === "protanopia" || activeObj.colorBlindMode === "deuteranopia"
+        ? activeObj.colorBlindMode
+        : "none",
+    collapsedYears: sanitizeCollapsedYears(activeObj.collapsedYears),
+  };
+
+  const saveSlots: Record<number, SaveState | null> = {
+    1: sanitizeSaveSlot(slotsObj["1"], 1),
+    2: sanitizeSaveSlot(slotsObj["2"], 2),
+    3: sanitizeSaveSlot(slotsObj["3"], 3),
+  };
+
+  const updatedAt =
+    typeof obj.updatedAt === "number" && Number.isFinite(obj.updatedAt) ? obj.updatedAt : 0;
+
+  return { updatedAt, activeState, saveSlots };
+}
+
+export async function fetchUserCloudData(uid: string) {
+  if (!db) return null;
+  const ref = doc(db, "users", uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  return parseCloudPayload(snap.data());
+}
+
+export async function saveUserCloudData(
+  uid: string,
+  active: UserActiveState,
+  saveSlots: Record<number, SaveState | null>
+): Promise<number> {
+  if (!db) throw new Error("FIRESTORE_NOT_AVAILABLE");
+  const payload = buildCloudPayload(active, saveSlots);
+  const ref = doc(db, "users", uid);
+  await setDoc(ref, payload);
+  return payload.updatedAt;
+}
+
+export function hasMeaningfulLocalData(
+  active: UserActiveState,
+  saveSlots: Record<number, SaveState | null>
+): boolean {
+  if (saveSlots[1] || saveSlots[2] || saveSlots[3]) return true;
+  if (active.numSubjects !== null) return true;
+  if (active.semester !== 1) return true;
+  if (active.intermediatePriority) return true;
+
+  for (const [idStr, status] of Object.entries(active.subjectStatuses)) {
+    const id = Number(idStr);
+    if (id === 3680) {
+      if (status !== "No la voy a cursar") return true;
+    } else if (status && status !== "No cursada") {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function countApprovedInStatuses(statuses: Record<number, SubjectStatus>): number {
+  let count = 0;
+  for (const [idStr, status] of Object.entries(statuses)) {
+    const id = Number(idStr);
+    if (status === "Aprobada" || status === "Final") {
+      if (id === 3680 && statuses[3680] === "No la voy a cursar") continue;
+      count++;
+    }
+  }
+  return count;
+}
+
+export function areStatesEquivalent(
+  aActive: UserActiveState,
+  aSlots: Record<number, SaveState | null>,
+  bActive: UserActiveState,
+  bSlots: Record<number, SaveState | null>
+): boolean {
+  const normA = buildCloudPayload(aActive, aSlots);
+  const normB = buildCloudPayload(bActive, bSlots);
+  return (
+    JSON.stringify(normA.activeState) === JSON.stringify(normB.activeState) &&
+    JSON.stringify(normA.saveSlots) === JSON.stringify(normB.saveSlots)
+  );
+}

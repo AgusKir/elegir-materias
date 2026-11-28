@@ -38,4 +38,34 @@ export interface SaveState {
   intermediatePriority?: boolean;
 }
 
+export interface UserActiveState {
+  subjectStatuses: Record<number, SubjectStatus>;
+  numSubjects: number | null;
+  semester: number;
+  intermediatePriority: boolean;
+  colorMode?: "dark" | "light";
+  colorBlindMode?: "none" | "protanopia" | "deuteranopia";
+  collapsedYears?: Record<string, boolean>;
+}
+
+export interface UserCloudData {
+  schemaVersion: 1;
+  updatedAt: number;
+  activeState: {
+    subjectStatuses: Record<string, SubjectStatus>;
+    numSubjects: number | null;
+    semester: number;
+    intermediatePriority: boolean;
+    colorMode?: "dark" | "light";
+    colorBlindMode?: "none" | "protanopia" | "deuteranopia";
+    collapsedYears?: Record<string, boolean>;
+  };
+  saveSlots: {
+    "1": SaveState | null;
+    "2": SaveState | null;
+    "3": SaveState | null;
+  };
+}
+
+
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { SubjectStatus, SubjectData, CalculationResult, ActiveTab, ParsedResultItem, SaveState } from "../types";
+import { SubjectStatus, SubjectData, CalculationResult, ActiveTab, ParsedResultItem, SaveState, UserActiveState } from "../types";
 
 import {
   PlanDeEstudios,
@@ -11,6 +11,22 @@ import {
   getPrerequisitesMap
 } from "../utils/planDeEstudios";
 import SubjectGraphMap from "../components/SubjectGraphMap";
+import {
+  auth,
+  isFirebaseConfigured,
+  onAuthStateChanged,
+  signInWithGoogle,
+  completeRedirectSignIn,
+  signOutGoogle,
+  type User
+} from "../lib/firebase";
+import {
+  fetchUserCloudData,
+  saveUserCloudData,
+  hasMeaningfulLocalData,
+  areStatesEquivalent,
+  countApprovedInStatuses
+} from "../lib/cloudSync";
 
 // Define the groups for rendering and quick selection
 const SUBJECT_GROUPS = [
@@ -175,6 +191,22 @@ export default function Page() {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [quickSelectToastShown, setQuickSelectToastShown] = useState<boolean>(false);
 
+  // Google Account & Cloud Sync state
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(isFirebaseConfigured);
+  const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "synced" | "error">("idle");
+  const [showUserMenu, setShowUserMenu] = useState<boolean>(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const [syncConflictModal, setSyncConflictModal] = useState<{
+    cloudData: {
+      updatedAt: number;
+      activeState: UserActiveState;
+      saveSlots: Record<number, SaveState | null>;
+    };
+  } | null>(null);
+  const isAutoSyncReadyRef = useRef<boolean>(false);
+  const skipNextAutoSaveRef = useRef<boolean>(false);
+
   const prereqsMap = useMemo(() => getPrerequisitesMap(), []);
 
   // 1. Initial State Loading on Mount
@@ -249,6 +281,357 @@ export default function Page() {
 
     setMounted(true);
   }, []);
+
+  // Helper: read current local state directly from localStorage (avoids stale closures on auth events)
+  const readLocalStateSnapshot = (): {
+    activeState: UserActiveState;
+    saveSlots: Record<number, SaveState | null>;
+  } => {
+    const statuses: Record<number, SubjectStatus> = {};
+    ALL_SUBJECT_IDS.forEach(id => {
+      const st = localStorage.getItem(`subject-status-${id}`);
+      if (st) {
+        statuses[id] = st as SubjectStatus;
+      } else if (id === 3680) {
+        statuses[3680] = "No la voy a cursar";
+      } else {
+        statuses[id] = "No cursada";
+      }
+    });
+
+    const savedNum = localStorage.getItem("numSubjects");
+    const savedSem = localStorage.getItem("semester");
+    const savedPriority = localStorage.getItem("intermediatePriority");
+    const savedColor = localStorage.getItem("colorMode") as "dark" | "light" | null;
+    const savedCb = localStorage.getItem("colorBlindMode") as "none" | "protanopia" | "deuteranopia" | null;
+    let parsedCollapsed: Record<string, boolean> = {};
+    try {
+      const rawCollapsed = localStorage.getItem("collapsedYears");
+      if (rawCollapsed) parsedCollapsed = JSON.parse(rawCollapsed);
+    } catch {
+      parsedCollapsed = {};
+    }
+
+    const slots: Record<number, SaveState | null> = { 1: null, 2: null, 3: null };
+    [1, 2, 3].forEach(slot => {
+      const raw = localStorage.getItem(`elegir_materias_save_state_${slot}`);
+      if (raw) {
+        try {
+          slots[slot] = JSON.parse(raw);
+        } catch {
+          slots[slot] = null;
+        }
+      }
+    });
+
+    return {
+      activeState: {
+        subjectStatuses: statuses,
+        numSubjects: savedNum ? parseInt(savedNum, 10) : null,
+        semester: savedSem ? parseInt(savedSem, 10) : 1,
+        intermediatePriority: savedPriority === "yes",
+        colorMode: savedColor || "dark",
+        colorBlindMode: savedCb || "none",
+        collapsedYears: parsedCollapsed
+      },
+      saveSlots: slots
+    };
+  };
+
+  // Helper: apply an activeState + saveSlots to both React state and localStorage
+  const applyStateToLocal = (
+    active: UserActiveState,
+    slots: Record<number, SaveState | null>
+  ) => {
+    skipNextAutoSaveRef.current = true;
+
+    const fullStatuses: Record<number, SubjectStatus> = {};
+    const checkedIds: number[] = [];
+    ALL_SUBJECT_IDS.forEach(id => {
+      const st = active.subjectStatuses[id] ?? (id === 3680 ? "No la voy a cursar" : "No cursada");
+      fullStatuses[id] = st;
+      if (st === "No cursada" && id !== 3680) {
+        localStorage.removeItem(`subject-status-${id}`);
+      } else {
+        localStorage.setItem(`subject-status-${id}`, st);
+      }
+      if (st === "Aprobada" || st === "Final" || st === "No la voy a cursar") {
+        checkedIds.push(id);
+      }
+    });
+    localStorage.setItem("completedSubjects", JSON.stringify(checkedIds));
+    setSubjectStatuses(fullStatuses);
+
+    setNumSubjects(active.numSubjects);
+    setNumSubjectsError(false);
+    if (active.numSubjects !== null) {
+      localStorage.setItem("numSubjects", String(active.numSubjects));
+    } else {
+      localStorage.removeItem("numSubjects");
+    }
+
+    setSemester(active.semester);
+    localStorage.setItem("semester", String(active.semester));
+
+    setIntermediatePriority(active.intermediatePriority);
+    localStorage.setItem("intermediatePriority", active.intermediatePriority ? "yes" : "no");
+
+    if (active.colorMode) {
+      setColorMode(active.colorMode);
+      localStorage.setItem("colorMode", active.colorMode);
+      applyColorMode(active.colorMode);
+    }
+
+    if (active.colorBlindMode) {
+      setColorBlindMode(active.colorBlindMode);
+      localStorage.setItem("colorBlindMode", active.colorBlindMode);
+      applyColorBlindMode(active.colorBlindMode);
+    }
+
+    if (active.collapsedYears) {
+      setCollapsedYears(active.collapsedYears);
+      localStorage.setItem("collapsedYears", JSON.stringify(active.collapsedYears));
+    }
+
+    const nextSlots: Record<number, SaveState | null> = { 1: null, 2: null, 3: null };
+    [1, 2, 3].forEach(slotId => {
+      const slotData = slots[slotId] ?? null;
+      nextSlots[slotId] = slotData;
+      if (slotData) {
+        localStorage.setItem(`elegir_materias_save_state_${slotId}`, JSON.stringify(slotData));
+      } else {
+        localStorage.removeItem(`elegir_materias_save_state_${slotId}`);
+      }
+    });
+    setSaveStates(nextSlots);
+  };
+
+  // Firebase Auth & Initial Cloud Sync
+  useEffect(() => {
+    if (!mounted || !isFirebaseConfigured || !auth) {
+      setAuthLoading(false);
+      return;
+    }
+
+    completeRedirectSignIn().catch(err => {
+      console.error("Redirect sign-in error:", err);
+    });
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        setUser(null);
+        setAuthLoading(false);
+        setSyncStatus("idle");
+        setSyncConflictModal(null);
+        isAutoSyncReadyRef.current = false;
+        return;
+      }
+
+      setUser(firebaseUser);
+      setAuthLoading(false);
+      setSyncStatus("syncing");
+      isAutoSyncReadyRef.current = false;
+
+      try {
+        const localSnapshot = readLocalStateSnapshot();
+        const cloudData = await fetchUserCloudData(firebaseUser.uid);
+
+        if (!cloudData) {
+          await saveUserCloudData(firebaseUser.uid, localSnapshot.activeState, localSnapshot.saveSlots);
+          isAutoSyncReadyRef.current = true;
+          setSyncStatus("synced");
+          if (hasMeaningfulLocalData(localSnapshot.activeState, localSnapshot.saveSlots)) {
+            showToast("Cuenta vinculada. Tu progreso se guardó en la nube.");
+          } else {
+            showToast("Sesión iniciada con Google.");
+          }
+          return;
+        }
+
+        const localHasData = hasMeaningfulLocalData(localSnapshot.activeState, localSnapshot.saveSlots);
+        const sameData = areStatesEquivalent(
+          localSnapshot.activeState,
+          localSnapshot.saveSlots,
+          cloudData.activeState,
+          cloudData.saveSlots
+        );
+
+        if (!localHasData || sameData) {
+          applyStateToLocal(cloudData.activeState, cloudData.saveSlots);
+          isAutoSyncReadyRef.current = true;
+          setSyncStatus("synced");
+          showToast("Progreso sincronizado desde tu cuenta de Google.");
+        } else {
+          setSyncConflictModal({ cloudData });
+        }
+      } catch (err) {
+        console.error("Cloud sync error on sign-in:", err);
+        setSyncStatus("error");
+        showToast("No se pudo sincronizar con la nube. Revisá tu conexión.");
+      }
+    });
+
+    return () => unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
+
+  // Debounced auto-save to Firestore when signed in
+  useEffect(() => {
+    if (!mounted || !user || !isAutoSyncReadyRef.current || syncConflictModal) return;
+
+    if (skipNextAutoSaveRef.current) {
+      skipNextAutoSaveRef.current = false;
+      return;
+    }
+
+    setSyncStatus("syncing");
+    const timer = setTimeout(async () => {
+      try {
+        await saveUserCloudData(
+          user.uid,
+          {
+            subjectStatuses,
+            numSubjects,
+            semester,
+            intermediatePriority,
+            colorMode,
+            colorBlindMode,
+            collapsedYears
+          },
+          saveStates
+        );
+        setSyncStatus("synced");
+      } catch (err) {
+        console.error("Auto-save error:", err);
+        setSyncStatus("error");
+      }
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [
+    mounted,
+    user,
+    syncConflictModal,
+    subjectStatuses,
+    saveStates,
+    numSubjects,
+    semester,
+    intermediatePriority,
+    colorMode,
+    colorBlindMode,
+    collapsedYears
+  ]);
+
+  // Close user menu dropdown on outside click
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setShowUserMenu(false);
+      }
+    };
+    if (showUserMenu) {
+      document.addEventListener("mousedown", handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [showUserMenu]);
+
+  const handleGoogleSignIn = async () => {
+    if (!isFirebaseConfigured) {
+      showToast("La autenticación con Google aún no está configurada en este entorno.");
+      return;
+    }
+    try {
+      setAuthLoading(true);
+      await signInWithGoogle();
+    } catch (err: unknown) {
+      setAuthLoading(false);
+      const code = (err as { code?: string })?.code;
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return;
+      }
+      console.error("Google sign-in error:", err);
+      showToast("Error al iniciar sesión con Google. Intentá nuevamente.");
+    }
+  };
+
+  const handleGoogleSignOut = async () => {
+    try {
+      setShowUserMenu(false);
+      await signOutGoogle();
+      showToast("Sesión cerrada.");
+    } catch (err) {
+      console.error("Sign-out error:", err);
+      showToast("Error al cerrar sesión.");
+    }
+  };
+
+  const handleResolveConflictUseCloud = () => {
+    if (!syncConflictModal) return;
+    const { cloudData } = syncConflictModal;
+    applyStateToLocal(cloudData.activeState, cloudData.saveSlots);
+    setSyncConflictModal(null);
+    isAutoSyncReadyRef.current = true;
+    setSyncStatus("synced");
+    showToast("Datos cargados desde tu cuenta de Google.");
+  };
+
+  const handleResolveConflictUseLocal = async () => {
+    if (!syncConflictModal || !user) return;
+    setSyncConflictModal(null);
+    setSyncStatus("syncing");
+    try {
+      await saveUserCloudData(
+        user.uid,
+        {
+          subjectStatuses,
+          numSubjects,
+          semester,
+          intermediatePriority,
+          colorMode,
+          colorBlindMode,
+          collapsedYears
+        },
+        saveStates
+      );
+      isAutoSyncReadyRef.current = true;
+      setSyncStatus("synced");
+      showToast("Tus datos locales se guardaron en la nube.");
+    } catch (err) {
+      console.error("Conflict resolution upload error:", err);
+      isAutoSyncReadyRef.current = true;
+      setSyncStatus("error");
+      showToast("Error al guardar tus datos en la nube.");
+    }
+  };
+
+  const handleManualSyncNow = async () => {
+    if (!user) return;
+    setShowUserMenu(false);
+    setSyncStatus("syncing");
+    try {
+      await saveUserCloudData(
+        user.uid,
+        {
+          subjectStatuses,
+          numSubjects,
+          semester,
+          intermediatePriority,
+          colorMode,
+          colorBlindMode,
+          collapsedYears
+        },
+        saveStates
+      );
+      setSyncStatus("synced");
+      showToast("Progreso guardado en la nube.");
+    } catch (err) {
+      console.error("Manual sync error:", err);
+      setSyncStatus("error");
+      showToast("Error al sincronizar con la nube.");
+    }
+  };
 
   // Close accessibility dropdown on outside click
   useEffect(() => {
@@ -1103,6 +1486,108 @@ export default function Page() {
 
       {/* Top action toggles */}
       <div className="top-actions">
+        {/* Google Account Sign-In / User Menu */}
+        <div className="auth-menu-container" ref={userMenuRef}>
+          {user ? (
+            <>
+              <button
+                type="button"
+                className="user-profile-btn"
+                onClick={() => setShowUserMenu(prev => !prev)}
+                title={user.email || "Cuenta de Google"}
+                aria-label="Menú de cuenta"
+              >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || "Usuario"}
+                    className="user-avatar"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="user-avatar-fallback">
+                    {(user.displayName || user.email || "U").charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="user-name-label">
+                  {user.displayName?.split(" ")[0] || "Mi cuenta"}
+                </span>
+                <span
+                  className={`sync-dot sync-${syncStatus}`}
+                  title={
+                    syncStatus === "syncing"
+                      ? "Guardando en la nube..."
+                      : syncStatus === "synced"
+                      ? "Guardado en la nube"
+                      : syncStatus === "error"
+                      ? "Error de sincronización"
+                      : "Conectado"
+                  }
+                />
+              </button>
+
+              {showUserMenu && (
+                <div className="user-dropdown glass-card">
+                  <div className="user-dropdown-header">
+                    <div className="user-dropdown-name">{user.displayName || "Usuario de Google"}</div>
+                    <div className="user-dropdown-email">{user.email}</div>
+                    <div className={`user-sync-badge sync-${syncStatus}`}>
+                      {syncStatus === "syncing" && "⏳ Guardando en la nube..."}
+                      {syncStatus === "synced" && "☁️ Guardado automáticamente"}
+                      {syncStatus === "error" && "⚠️ Error al sincronizar"}
+                      {syncStatus === "idle" && "☁️ Cuenta conectada"}
+                    </div>
+                  </div>
+                  <div className="user-dropdown-actions">
+                    <button
+                      type="button"
+                      className="user-dropdown-btn"
+                      onClick={handleManualSyncNow}
+                    >
+                      🔄 Sincronizar ahora
+                    </button>
+                    <button
+                      type="button"
+                      className="user-dropdown-btn danger"
+                      onClick={handleGoogleSignOut}
+                    >
+                      Cerrar sesión
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              className="google-signin-btn"
+              onClick={handleGoogleSignIn}
+              disabled={authLoading}
+              title="Iniciar sesión con Google para guardar tu progreso en la nube"
+            >
+              <svg className="google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                />
+              </svg>
+              <span>{authLoading ? "Cargando..." : "Iniciar sesión"}</span>
+            </button>
+          )}
+        </div>
+
         {/* Accessibility Daltonismo Dropdown */}
         <div className="accessibility-menu-container" ref={accessibilityMenuRef}>
           <button
@@ -2018,6 +2503,64 @@ export default function Page() {
                 })}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Cloud Sync Conflict Resolution Modal */}
+      {syncConflictModal && (
+        <div className="modal-overlay">
+          <div className="modal-content glass-card conflict-modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>☁️ Se encontraron datos en la nube</h2>
+            </div>
+            <p className="modal-description">
+              Tu cuenta de Google ya tiene progreso guardado, y también tenés cambios locales en este dispositivo. ¿Qué datos querés conservar?
+            </p>
+            <div className="conflict-comparison-grid">
+              <div className="conflict-card">
+                <div className="conflict-card-title">☁️ En tu cuenta de Google</div>
+                <div className="conflict-card-stat">
+                  <strong>{countApprovedInStatuses(syncConflictModal.cloudData.activeState.subjectStatuses)}</strong> materias aprobadas/final
+                </div>
+                <div className="conflict-card-stat">
+                  <strong>{[1, 2, 3].filter(id => Boolean(syncConflictModal.cloudData.saveSlots[id])).length}</strong> estados guardados
+                </div>
+                {syncConflictModal.cloudData.updatedAt > 0 && (
+                  <div className="conflict-card-date">
+                    Última actualización: {new Date(syncConflictModal.cloudData.updatedAt).toLocaleString("es-AR")}
+                  </div>
+                )}
+              </div>
+
+              <div className="conflict-card">
+                <div className="conflict-card-title">💻 En este dispositivo</div>
+                <div className="conflict-card-stat">
+                  <strong>{countApprovedInStatuses(subjectStatuses)}</strong> materias aprobadas/final
+                </div>
+                <div className="conflict-card-stat">
+                  <strong>{[1, 2, 3].filter(id => Boolean(saveStates[id])).length}</strong> estados guardados
+                </div>
+                <div className="conflict-card-date">Estado local actual</div>
+              </div>
+            </div>
+
+            <div className="conflict-actions">
+              <button
+                type="button"
+                className="main-btn btn-primary"
+                onClick={handleResolveConflictUseCloud}
+              >
+                ☁️ Cargar datos de la nube
+              </button>
+              <button
+                type="button"
+                className="main-btn btn-secondary"
+                onClick={handleResolveConflictUseLocal}
+              >
+                💻 Usar datos locales (sobrescribir nube)
+              </button>
+            </div>
           </div>
         </div>
       )}

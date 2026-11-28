@@ -696,6 +696,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
   padding: 16px;
   background: var(--bg-stat-item);
@@ -733,6 +734,203 @@ body {
 
 .light-mode .progress-container {
   background: rgba(0, 0, 0, 0.05);
+}
+
+/* Promedio KPI card & controls */
+.stats-dashboard {
+  position: relative;
+}
+
+.stat-item-promedio {
+  position: relative;
+}
+
+.kpi-visibility-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.65;
+  transition: var(--transition-smooth);
+}
+
+.kpi-visibility-btn:hover {
+  opacity: 1;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.light-mode .kpi-visibility-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.kpi-show-promedio-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -14px;
+  margin-bottom: 18px;
+}
+
+.kpi-show-promedio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-stat-item);
+  border: 1px solid var(--border-stat-item);
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  font-family: var(--font-sans);
+}
+
+.kpi-show-promedio-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.desaprobados-toggle-chip {
+  margin-top: 8px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px dashed var(--border-color);
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  font-family: var(--font-sans);
+}
+
+.desaprobados-toggle-chip:hover,
+.desaprobados-toggle-chip.has-value {
+  color: var(--text-secondary);
+  border-style: solid;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.light-mode .desaprobados-toggle-chip:hover,
+.light-mode .desaprobados-toggle-chip.has-value {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.desaprobados-editor {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 175px;
+}
+
+.light-mode .desaprobados-editor {
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+.desaprobados-editor-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  justify-content: center;
+  position: relative;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.desaprobados-close-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.desaprobados-close-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.light-mode .desaprobados-close-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.desaprobados-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-stat-item);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepper-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.desaprobados-input {
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -moz-appearance: textfield;
+}
+
+.desaprobados-input::-webkit-outer-spin-button,
+.desaprobados-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .progress-fill-bar {
@@ -876,6 +1074,12 @@ body {
 }
 
 .subject-row.state-No-la-voy-a-cursar {
+  background-color: var(--status-aprobada-bg);
+  border-color: var(--status-aprobada-border);
+  opacity: 0.72;
+}
+
+.subject-row.state-En-curso {
   background-color: var(--status-no-cursar-bg);
   border-color: var(--status-no-cursar-border);
 }
@@ -907,6 +1111,10 @@ body {
 }
 
 .subject-row.state-No-la-voy-a-cursar .subject-info {
+  color: var(--status-aprobada-text);
+}
+
+.subject-row.state-En-curso .subject-info {
   color: var(--status-no-cursar-text);
 }
 
@@ -916,8 +1124,69 @@ body {
 
 .subject-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.subject-actions-separator {
+  width: 1px;
+  height: 20px;
+  background: var(--border-color);
+  margin: 0 4px;
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.subject-actions-right {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5px;
+}
+
+.subject-actions-right.contextual-highlight {
+  animation: contextualPulse 0.85s ease-out;
+}
+
+@keyframes contextualPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55);
+    transform: scale(1.03);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.18);
+    transform: scale(1);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+    transform: scale(1);
+  }
+}
+
+.grade-input {
+  width: 58px;
+  height: 29px;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  border-radius: 4px;
+  border: 1px solid var(--status-aprobada-border);
+  background: rgba(16, 185, 129, 0.08);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  transition: var(--transition-smooth);
+}
+
+.grade-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.grade-input:focus {
+  outline: none;
+  border-color: var(--status-aprobada-btn);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
 }
 
 @media (min-width: 601px) {
@@ -960,7 +1229,8 @@ body {
 }
 
 .status-toggle-btn.btn-final:hover,
-.subject-row.state-Final .status-toggle-btn.btn-final {
+.subject-row.state-Final .status-toggle-btn.btn-final,
+.subject-row.state-Final-ignorar .status-toggle-btn.btn-final {
   background: var(--status-final-btn);
   color: #111;
   border-color: var(--status-final-btn);
@@ -987,6 +1257,19 @@ body {
 
 .status-toggle-btn.btn-no-cursar:hover,
 .subject-row.state-No-la-voy-a-cursar .status-toggle-btn.btn-no-cursar {
+  background: var(--status-aprobada-btn);
+  color: #fff;
+  border-color: var(--status-aprobada-btn);
+}
+
+.status-toggle-btn.btn-en-curso {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: rgba(99, 102, 241, 0.25);
+}
+
+.status-toggle-btn.btn-en-curso:hover,
+.subject-row.state-En-curso .status-toggle-btn.btn-en-curso {
   background: var(--status-no-cursar-btn);
   color: #fff;
   border-color: var(--status-no-cursar-btn);
@@ -999,7 +1282,8 @@ body {
 }
 
 .status-toggle-btn.btn-no-cursada:hover,
-.subject-row.state-No-cursada .status-toggle-btn.btn-no-cursada {
+.subject-row.state-No-cursada .status-toggle-btn.btn-no-cursada,
+.subject-row.state-En-curso .status-toggle-btn.btn-no-cursada {
   background: var(--status-no-cursada-btn);
   color: #fff;
   border-color: var(--status-no-cursada-btn);
@@ -2334,6 +2618,37 @@ body {
   font-weight: 700;
 }
 
+.modal-status-buttons .btn-aprobada.active-btn,
+.modal-status-buttons .btn-no-cursar.active-btn {
+  background: var(--status-aprobada-btn);
+  color: #fff;
+  border-color: var(--status-aprobada-btn);
+}
+
+.modal-status-buttons .btn-final.active-btn {
+  background: var(--status-final-btn);
+  color: #111;
+  border-color: var(--status-final-btn);
+}
+
+.modal-status-buttons .btn-final-ignorar.active-btn {
+  background: var(--status-final-ignorar-btn);
+  color: #111;
+  border-color: var(--status-final-ignorar-btn);
+}
+
+.modal-status-buttons .btn-en-curso.active-btn {
+  background: var(--status-no-cursar-btn);
+  color: #fff;
+  border-color: var(--status-no-cursar-btn);
+}
+
+.modal-status-buttons .btn-no-cursada.active-btn {
+  background: var(--status-no-cursada-btn);
+  color: #fff;
+  border-color: var(--status-no-cursada-btn);
+}
+
 .light-mode .modal-status-buttons .status-toggle-btn.active-btn {
   outline-color: #0f172a;
 }
@@ -2638,17 +2953,23 @@ body {
   border-color: #ea580c !important;
 }
 
-/* No la voy a cursar / Ignorada: Solid Indigo/Slate Fill */
-.fill-state-No-la-voy-a-cursar {
+/* No la voy a cursar / En curso: Solid Indigo/Slate Fill */
+.fill-state-No-la-voy-a-cursar,
+.fill-state-En-curso {
   background: #4f46e5 !important;
   color: #ffffff !important;
   border-color: #6366f1 !important;
 }
 
-.light-mode .fill-state-No-la-voy-a-cursar {
+.light-mode .fill-state-No-la-voy-a-cursar,
+.light-mode .fill-state-En-curso {
   background: #6366f1 !important;
   color: #ffffff !important;
   border-color: #4f46e5 !important;
+}
+
+.node-taller-ignored {
+  opacity: 0.48;
 }
 
 /* No cursada: Crisp Neutral Card Fill */
@@ -2790,10 +3111,11 @@ body {
   border-color: #f0abfc !important;
 }
 
-.colorblind-protanopia .fill-state-No-la-voy-a-cursar {
-  background: #1e293b !important;
-  color: #94a3b8 !important;
-  border: 1px dashed rgba(148, 163, 184, 0.6) !important;
+.colorblind-protanopia .fill-state-No-la-voy-a-cursar,
+.colorblind-protanopia .fill-state-En-curso {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+  border-color: #818cf8 !important;
 }
 
 /* Protanopia Recommendations (Dark Mode default) */
@@ -2961,10 +3283,11 @@ body {
   border-color: #f472b6 !important;
 }
 
-.colorblind-deuteranopia .fill-state-No-la-voy-a-cursar {
-  background: #1e293b !important;
-  color: #94a3b8 !important;
-  border: 1px dashed rgba(148, 163, 184, 0.6) !important;
+.colorblind-deuteranopia .fill-state-No-la-voy-a-cursar,
+.colorblind-deuteranopia .fill-state-En-curso {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+  border-color: #818cf8 !important;
 }
 
 /* Deuteranopia Recommendations (Dark Mode default) */

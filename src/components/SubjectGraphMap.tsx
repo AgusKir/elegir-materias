@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { SubjectStatus, ParsedResultItem } from "../types";
+import GradeInput from "./GradeInput";
 import {
   PREVIOUS_SUBJECTS_3671,
   getPrerequisitesMap,
@@ -178,7 +179,9 @@ export const TRANSVERSALES_LINES = [
 
 interface SubjectGraphMapProps {
   subjectStatuses: Record<number, SubjectStatus>;
+  subjectGrades?: Record<number, number>;
   onStatusChange: (id: number, status: SubjectStatus) => void;
+  onGradeChange?: (id: number, grade: number | null) => void;
   onBatchStatusChange?: (updates: Record<number, SubjectStatus>) => void;
   recommendedMap: Record<number, ParsedResultItem>;
   availableMap: Record<number, ParsedResultItem>;
@@ -188,7 +191,9 @@ interface SubjectGraphMapProps {
 
 export default function SubjectGraphMap({
   subjectStatuses,
+  subjectGrades = {},
   onStatusChange,
+  onGradeChange,
   onBatchStatusChange,
   recommendedMap,
   availableMap,
@@ -199,6 +204,17 @@ export default function SubjectGraphMap({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [showAllConnections, setShowAllConnections] = useState<boolean>(false);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [recentlyChangedId, setRecentlyChangedId] = useState<number | null>(null);
+  const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleModalStatusChange = (id: number, status: SubjectStatus) => {
+    onStatusChange(id, status);
+    setRecentlyChangedId(id);
+    if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    highlightTimeoutRef.current = setTimeout(() => {
+      setRecentlyChangedId(null);
+    }, 900);
+  };
 
   const containerRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef<Record<number, HTMLDivElement | null>>({});
@@ -453,7 +469,10 @@ export default function SubjectGraphMap({
     const recData = recommendedMap[subject.id] || availableMap[subject.id];
 
     // Solid fill class for status
-    const statusFillClass = `fill-state-${status.replace(/\s+/g, "-").replace(/[()]/g, "")}`;
+    const statusFillClass =
+      subject.id === 3680 && status === "No la voy a cursar"
+        ? "fill-state-Aprobada node-taller-ignored"
+        : `fill-state-${status.replace(/\s+/g, "-").replace(/[()]/g, "")}`;
 
     const isSelf = activeSubjectId === subject.id;
     const isSelected = selectedSubjectId === subject.id;
@@ -625,7 +644,7 @@ export default function SubjectGraphMap({
             <span className="legend-chip fill-state-Aprobada">Aprobada</span>
             <span className="legend-chip fill-state-Final">Final</span>
             <span className="legend-chip fill-state-Final-ignorar">Final (ignorar)</span>
-            <span className="legend-chip fill-state-No-la-voy-a-cursar">Ignorada</span>
+            <span className="legend-chip fill-state-En-curso">En curso</span>
             <span className="legend-chip fill-state-No-cursada">No cursada</span>
           </div>
         </div>
@@ -798,80 +817,134 @@ export default function SubjectGraphMap({
                     <button
                       type="button"
                       className={`status-toggle-btn btn-no-cursar ${selectedSubjectData.status === "No la voy a cursar" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "No la voy a cursar")}
+                      onClick={() => handleModalStatusChange(selectedSubjectData.id, "No la voy a cursar")}
                     >
                       Ignorar
                     </button>
                     <button
                       type="button"
                       className={`status-toggle-btn btn-aprobada ${selectedSubjectData.status === "Aprobada" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "Aprobada")}
+                      onClick={() => handleModalStatusChange(selectedSubjectData.id, "Aprobada")}
                     >
                       Aprobada
                     </button>
                     <button
                       type="button"
-                      className={`status-toggle-btn btn-no-cursada ${selectedSubjectData.status === "No cursada" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "No cursada")}
+                      className={`status-toggle-btn btn-no-cursada ${(selectedSubjectData.status === "No cursada" || selectedSubjectData.status === "En curso") ? "active-btn" : ""}`}
+                      onClick={() => handleModalStatusChange(selectedSubjectData.id, "No cursada")}
                     >
                       No cursada
                     </button>
+                    {(selectedSubjectData.status === "Aprobada" || selectedSubjectData.status === "No cursada" || selectedSubjectData.status === "En curso") && (
+                      <>
+                        <span className="subject-actions-separator" aria-hidden="true" />
+                        <span className={`subject-actions-right ${recentlyChangedId === selectedSubjectData.id ? "contextual-highlight" : ""}`}>
+                          {selectedSubjectData.status === "Aprobada" ? (
+                            <GradeInput
+                              value={subjectGrades[selectedSubjectData.id]}
+                              onChange={(g) => onGradeChange?.(selectedSubjectData.id, g)}
+                              ariaLabel={`Nota final de ${selectedSubjectData.nombre}`}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              className={`status-toggle-btn btn-en-curso ${selectedSubjectData.status === "En curso" ? "active-btn" : ""}`}
+                              onClick={() => handleModalStatusChange(selectedSubjectData.id, selectedSubjectData.status === "En curso" ? "No cursada" : "En curso")}
+                            >
+                              En curso
+                            </button>
+                          )}
+                        </span>
+                      </>
+                    )}
                   </>
                 ) : selectedSubjectData.id === 3671 ? (
                   <>
                     <button
                       type="button"
                       className={`status-toggle-btn btn-aprobada ${selectedSubjectData.status === "Aprobada" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "Aprobada")}
+                      onClick={() => handleModalStatusChange(selectedSubjectData.id, "Aprobada")}
                     >
                       Aprobada
                     </button>
                     <button
                       type="button"
-                      className={`status-toggle-btn btn-final ${selectedSubjectData.status === "Final" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "Final")}
-                    >
-                      En curso
-                    </button>
-                    <button
-                      type="button"
-                      className={`status-toggle-btn btn-no-cursada ${selectedSubjectData.status === "No cursada" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "No cursada")}
+                      className={`status-toggle-btn btn-no-cursada ${(selectedSubjectData.status === "No cursada" || selectedSubjectData.status === "En curso") ? "active-btn" : ""}`}
+                      onClick={() => handleModalStatusChange(selectedSubjectData.id, "No cursada")}
                     >
                       No cursada
                     </button>
+                    <span className="subject-actions-separator" aria-hidden="true" />
+                    <span className={`subject-actions-right ${recentlyChangedId === selectedSubjectData.id ? "contextual-highlight" : ""}`}>
+                      {selectedSubjectData.status === "Aprobada" ? (
+                        <GradeInput
+                          value={subjectGrades[selectedSubjectData.id]}
+                          onChange={(g) => onGradeChange?.(selectedSubjectData.id, g)}
+                          ariaLabel={`Nota final de ${selectedSubjectData.nombre}`}
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          className={`status-toggle-btn btn-en-curso ${selectedSubjectData.status === "En curso" ? "active-btn" : ""}`}
+                          onClick={() => handleModalStatusChange(selectedSubjectData.id, selectedSubjectData.status === "En curso" ? "No cursada" : "En curso")}
+                        >
+                          En curso
+                        </button>
+                      )}
+                    </span>
                   </>
                 ) : (
                   <>
                     <button
                       type="button"
                       className={`status-toggle-btn btn-aprobada ${selectedSubjectData.status === "Aprobada" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "Aprobada")}
+                      onClick={() => handleModalStatusChange(selectedSubjectData.id, "Aprobada")}
                     >
                       Aprobada
                     </button>
                     <button
                       type="button"
-                      className={`status-toggle-btn btn-final ${selectedSubjectData.status === "Final" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "Final")}
+                      className={`status-toggle-btn btn-final ${(selectedSubjectData.status === "Final" || selectedSubjectData.status === "Final (ignorar)") ? "active-btn" : ""}`}
+                      onClick={() => handleModalStatusChange(selectedSubjectData.id, "Final")}
                     >
                       Final
                     </button>
                     <button
                       type="button"
-                      className={`status-toggle-btn btn-final-ignorar ${selectedSubjectData.status === "Final (ignorar)" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "Final (ignorar)")}
-                      title="Si no te querés anotar a las correlativas de una materia en final, marcá la materia del final como &quot;Final (ignorar)&quot;"
-                    >
-                      Final (ignorar)
-                    </button>
-                    <button
-                      type="button"
-                      className={`status-toggle-btn btn-no-cursada ${selectedSubjectData.status === "No cursada" ? "active-btn" : ""}`}
-                      onClick={() => onStatusChange(selectedSubjectData.id, "No cursada")}
+                      className={`status-toggle-btn btn-no-cursada ${(selectedSubjectData.status === "No cursada" || selectedSubjectData.status === "En curso") ? "active-btn" : ""}`}
+                      onClick={() => handleModalStatusChange(selectedSubjectData.id, "No cursada")}
                     >
                       No cursada
                     </button>
+                    <span className="subject-actions-separator" aria-hidden="true" />
+                    <span className={`subject-actions-right ${recentlyChangedId === selectedSubjectData.id ? "contextual-highlight" : ""}`}>
+                      {selectedSubjectData.status === "Aprobada" && (
+                        <GradeInput
+                          value={subjectGrades[selectedSubjectData.id]}
+                          onChange={(g) => onGradeChange?.(selectedSubjectData.id, g)}
+                          ariaLabel={`Nota final de ${selectedSubjectData.nombre}`}
+                        />
+                      )}
+                      {(selectedSubjectData.status === "Final" || selectedSubjectData.status === "Final (ignorar)") && (
+                        <button
+                          type="button"
+                          className={`status-toggle-btn btn-final-ignorar ${selectedSubjectData.status === "Final (ignorar)" ? "active-btn" : ""}`}
+                          onClick={() => handleModalStatusChange(selectedSubjectData.id, selectedSubjectData.status === "Final (ignorar)" ? "Final" : "Final (ignorar)")}
+                          title="Si no te querés anotar a las correlativas de una materia en final, marcá Ignorar"
+                        >
+                          Ignorar
+                        </button>
+                      )}
+                      {(selectedSubjectData.status === "No cursada" || selectedSubjectData.status === "En curso") && (
+                        <button
+                          type="button"
+                          className={`status-toggle-btn btn-en-curso ${selectedSubjectData.status === "En curso" ? "active-btn" : ""}`}
+                          onClick={() => handleModalStatusChange(selectedSubjectData.id, selectedSubjectData.status === "En curso" ? "No cursada" : "En curso")}
+                        >
+                          En curso
+                        </button>
+                      )}
+                    </span>
                   </>
                 )}
               </div>
@@ -887,7 +960,9 @@ export default function SubjectGraphMap({
                 <div className="dep-items-list">
                   {selectedSubjectData.prereqs.map(pId => {
                     const pStatus = subjectStatuses[pId] || "No cursada";
-                    const pStateFill = `fill-state-${pStatus.replace(/\s+/g, "-").replace(/[()]/g, "")}`;
+                    const pStateFill = pId === 3680 && pStatus === "No la voy a cursar"
+                      ? "fill-state-Aprobada node-taller-ignored"
+                      : `fill-state-${pStatus.replace(/\s+/g, "-").replace(/[()]/g, "")}`;
                     return (
                       <div
                         key={pId}
@@ -916,7 +991,9 @@ export default function SubjectGraphMap({
                 <div className="dep-items-list">
                   {selectedSubjectData.succs.map(sId => {
                     const sStatus = subjectStatuses[sId] || "No cursada";
-                    const sStateFill = `fill-state-${sStatus.replace(/\s+/g, "-").replace(/[()]/g, "")}`;
+                    const sStateFill = sId === 3680 && sStatus === "No la voy a cursar"
+                      ? "fill-state-Aprobada node-taller-ignored"
+                      : `fill-state-${sStatus.replace(/\s+/g, "-").replace(/[()]/g, "")}`;
                     return (
                       <div
                         key={sId}

@@ -11,6 +11,7 @@ import {
   getPrerequisitesMap
 } from "../utils/planDeEstudios";
 import SubjectGraphMap from "../components/SubjectGraphMap";
+import GradeInput from "../components/GradeInput";
 import {
   auth,
   isFirebaseConfigured,
@@ -164,6 +165,26 @@ export default function Page() {
 
   // Subjects state mapping: ID -> Status
   const [subjectStatuses, setSubjectStatuses] = useState<Record<number, SubjectStatus>>({});
+  // Subject final grades (4..10) for approved subjects
+  const [subjectGrades, setSubjectGrades] = useState<Record<number, number>>({});
+  // Optional failed subjects/finals count for GPA calculation (+2 per failure)
+  const [failedCount, setFailedCount] = useState<number>(0);
+  // Show/hide Promedio KPI card
+  const [showPromedio, setShowPromedio] = useState<boolean>(true);
+  // Inline editor toggle for desaprobados inside the Promedio KPI card
+  const [showDesaprobadosEditor, setShowDesaprobadosEditor] = useState<boolean>(false);
+  // Brief highlight on contextual right-side control after status change
+  const [recentlyChangedId, setRecentlyChangedId] = useState<number | null>(null);
+  const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Undo/Redo history (up to 20 actions)
+  type HistorySnapshot = {
+    subjectStatuses: Record<number, SubjectStatus>;
+    subjectGrades: Record<number, number>;
+    failedCount: number;
+  };
+  const historyPastRef = useRef<HistorySnapshot[]>([]);
+  const historyFutureRef = useRef<HistorySnapshot[]>([]);
 
   // Calculation outputs
   const [calculationResults, setCalculationResults] = useState<CalculationResult | null>(null);
@@ -248,6 +269,27 @@ export default function Page() {
 
     setSubjectStatuses(loadedStatuses);
 
+    // Load grades, failedCount, and showPromedio
+    const savedGradesRaw = localStorage.getItem("subjectGrades");
+    if (savedGradesRaw) {
+      try {
+        setSubjectGrades(JSON.parse(savedGradesRaw));
+      } catch (e) {
+        console.error("Error loading subjectGrades", e);
+      }
+    }
+
+    const savedFailed = localStorage.getItem("failedCount");
+    if (savedFailed) {
+      const parsed = parseInt(savedFailed, 10);
+      if (!Number.isNaN(parsed) && parsed >= 0) setFailedCount(parsed);
+    }
+
+    const savedShowPromedio = localStorage.getItem("showPromedio");
+    if (savedShowPromedio !== null) {
+      setShowPromedio(savedShowPromedio === "true");
+    }
+
     // Load save states 1, 2, 3
     const loadedSaveStates: Record<number, SaveState | null> = { 1: null, 2: null, 3: null };
     [1, 2, 3].forEach(slot => {
@@ -312,6 +354,18 @@ export default function Page() {
       parsedCollapsed = {};
     }
 
+    let parsedGrades: Record<number, number> = {};
+    try {
+      const rawGrades = localStorage.getItem("subjectGrades");
+      if (rawGrades) parsedGrades = JSON.parse(rawGrades);
+    } catch {
+      parsedGrades = {};
+    }
+    const savedFailed = localStorage.getItem("failedCount");
+    const parsedFailed = savedFailed ? Math.max(0, parseInt(savedFailed, 10) || 0) : 0;
+    const savedShowPromedio = localStorage.getItem("showPromedio");
+    const parsedShowPromedio = savedShowPromedio !== null ? savedShowPromedio === "true" : true;
+
     const slots: Record<number, SaveState | null> = { 1: null, 2: null, 3: null };
     [1, 2, 3].forEach(slot => {
       const raw = localStorage.getItem(`elegir_materias_save_state_${slot}`);
@@ -327,6 +381,9 @@ export default function Page() {
     return {
       activeState: {
         subjectStatuses: statuses,
+        subjectGrades: parsedGrades,
+        failedCount: parsedFailed,
+        showPromedio: parsedShowPromedio,
         numSubjects: savedNum ? parseInt(savedNum, 10) : null,
         semester: savedSem ? parseInt(savedSem, 10) : 1,
         intermediatePriority: savedPriority === "yes",
@@ -355,12 +412,28 @@ export default function Page() {
       } else {
         localStorage.setItem(`subject-status-${id}`, st);
       }
-      if (st === "Aprobada" || st === "Final" || st === "No la voy a cursar") {
+      if (st === "Aprobada" || st === "Final" || st === "En curso" || st === "No la voy a cursar") {
         checkedIds.push(id);
       }
     });
     localStorage.setItem("completedSubjects", JSON.stringify(checkedIds));
     setSubjectStatuses(fullStatuses);
+
+    const nextGrades = active.subjectGrades || {};
+    setSubjectGrades(nextGrades);
+    if (Object.keys(nextGrades).length > 0) {
+      localStorage.setItem("subjectGrades", JSON.stringify(nextGrades));
+    } else {
+      localStorage.removeItem("subjectGrades");
+    }
+
+    const nextFailed = active.failedCount ?? 0;
+    setFailedCount(nextFailed);
+    localStorage.setItem("failedCount", String(nextFailed));
+
+    const nextShowPromedio = active.showPromedio !== false;
+    setShowPromedio(nextShowPromedio);
+    localStorage.setItem("showPromedio", String(nextShowPromedio));
 
     setNumSubjects(active.numSubjects);
     setNumSubjectsError(false);
@@ -497,6 +570,9 @@ export default function Page() {
           user.uid,
           {
             subjectStatuses,
+            subjectGrades,
+            failedCount,
+            showPromedio,
             numSubjects,
             semester,
             intermediatePriority,
@@ -519,6 +595,9 @@ export default function Page() {
     user,
     syncConflictModal,
     subjectStatuses,
+    subjectGrades,
+    failedCount,
+    showPromedio,
     saveStates,
     numSubjects,
     semester,
@@ -592,6 +671,9 @@ export default function Page() {
         user.uid,
         {
           subjectStatuses,
+          subjectGrades,
+          failedCount,
+          showPromedio,
           numSubjects,
           semester,
           intermediatePriority,
@@ -621,6 +703,9 @@ export default function Page() {
         user.uid,
         {
           subjectStatuses,
+          subjectGrades,
+          failedCount,
+          showPromedio,
           numSubjects,
           semester,
           intermediatePriority,
@@ -738,7 +823,117 @@ export default function Page() {
     setToasts(prev => prev.filter(t => t.id !== id));
   };
 
+  const triggerContextHighlight = (id: number) => {
+    setRecentlyChangedId(id);
+    if (highlightTimeoutRef.current) clearTimeout(highlightTimeoutRef.current);
+    highlightTimeoutRef.current = setTimeout(() => {
+      setRecentlyChangedId(null);
+    }, 900);
+  };
+
+  const pushHistorySnapshot = () => {
+    historyPastRef.current = [
+      ...historyPastRef.current.slice(-19),
+      {
+        subjectStatuses: { ...subjectStatuses },
+        subjectGrades: { ...subjectGrades },
+        failedCount
+      }
+    ];
+    historyFutureRef.current = [];
+  };
+
+  const applyHistorySnapshot = (snap: HistorySnapshot) => {
+    setSubjectStatuses(snap.subjectStatuses);
+    setSubjectGrades(snap.subjectGrades);
+    setFailedCount(snap.failedCount);
+
+    ALL_SUBJECT_IDS.forEach(id => {
+      const st = snap.subjectStatuses[id];
+      if (!st || st === "No cursada") {
+        localStorage.removeItem(`subject-status-${id}`);
+      } else {
+        localStorage.setItem(`subject-status-${id}`, st);
+      }
+    });
+
+    if (Object.keys(snap.subjectGrades).length > 0) {
+      localStorage.setItem("subjectGrades", JSON.stringify(snap.subjectGrades));
+    } else {
+      localStorage.removeItem("subjectGrades");
+    }
+    localStorage.setItem("failedCount", String(snap.failedCount));
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      const isMod = e.ctrlKey || e.metaKey;
+      if (!isMod) return;
+
+      if (e.key.toLowerCase() === "z" && !e.shiftKey) {
+        if (historyPastRef.current.length === 0) return;
+        e.preventDefault();
+        const prev = historyPastRef.current[historyPastRef.current.length - 1];
+        historyPastRef.current = historyPastRef.current.slice(0, -1);
+        historyFutureRef.current = [
+          ...historyFutureRef.current.slice(-19),
+          { subjectStatuses: { ...subjectStatuses }, subjectGrades: { ...subjectGrades }, failedCount }
+        ];
+        applyHistorySnapshot(prev);
+      } else if (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey)) {
+        if (historyFutureRef.current.length === 0) return;
+        e.preventDefault();
+        const next = historyFutureRef.current[historyFutureRef.current.length - 1];
+        historyFutureRef.current = historyFutureRef.current.slice(0, -1);
+        historyPastRef.current = [
+          ...historyPastRef.current.slice(-19),
+          { subjectStatuses: { ...subjectStatuses }, subjectGrades: { ...subjectGrades }, failedCount }
+        ];
+        applyHistorySnapshot(next);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [subjectStatuses, subjectGrades, failedCount]);
+
+  const handleSubjectGradeChange = (id: number, grade: number | null) => {
+    pushHistorySnapshot();
+    setSubjectGrades(prev => {
+      const next = { ...prev };
+      if (grade === null) {
+        delete next[id];
+      } else {
+        next[id] = grade;
+      }
+      if (Object.keys(next).length > 0) {
+        localStorage.setItem("subjectGrades", JSON.stringify(next));
+      } else {
+        localStorage.removeItem("subjectGrades");
+      }
+      return next;
+    });
+  };
+
+  const handleFailedCountChange = (nextCount: number) => {
+    pushHistorySnapshot();
+    const clamped = Math.max(0, Math.min(200, Math.floor(nextCount || 0)));
+    setFailedCount(clamped);
+    localStorage.setItem("failedCount", String(clamped));
+  };
+
+  const handleToggleShowPromedio = (visible: boolean) => {
+    setShowPromedio(visible);
+    localStorage.setItem("showPromedio", String(visible));
+    if (!visible) setShowDesaprobadosEditor(false);
+  };
+
   const handleBatchSubjectStatusChange = (updates: Record<number, SubjectStatus>) => {
+    pushHistorySnapshot();
     const nextStatuses = { ...subjectStatuses, ...updates };
     setSubjectStatuses(nextStatuses);
 
@@ -752,6 +947,8 @@ export default function Page() {
   };
 
   const handleSubjectStatusChange = (id: number, status: SubjectStatus) => {
+    pushHistorySnapshot();
+    triggerContextHighlight(id);
     const nextStatuses = { ...subjectStatuses, [id]: status };
     setSubjectStatuses(nextStatuses);
 
@@ -766,7 +963,7 @@ export default function Page() {
     const checkedIds: number[] = [];
     Object.entries(nextStatuses).forEach(([sid, sval]) => {
       const parsedId = parseInt(sid, 10);
-      if (sval === "Aprobada" || sval === "Final" || sval === "No la voy a cursar") {
+      if (sval === "Aprobada" || sval === "Final" || sval === "En curso" || sval === "No la voy a cursar") {
         checkedIds.push(parsedId);
       }
     });
@@ -785,6 +982,7 @@ export default function Page() {
   const handleQuickSelectChange = (groupKey: string, checked: boolean) => {
     const group = SUBJECT_GROUPS.find(g => g.key === groupKey);
     if (!group) return;
+    pushHistorySnapshot();
 
     const targetStatus = checked ? "Aprobada" : "No cursada";
     const nextStatuses = { ...subjectStatuses };
@@ -804,7 +1002,7 @@ export default function Page() {
     const checkedIds: number[] = [];
     Object.entries(nextStatuses).forEach(([sid, sval]) => {
       const parsedId = parseInt(sid, 10);
-      if (sval === "Aprobada" || sval === "Final" || sval === "No la voy a cursar") {
+      if (sval === "Aprobada" || sval === "Final" || sval === "En curso" || sval === "No la voy a cursar") {
         checkedIds.push(parsedId);
       }
     });
@@ -826,7 +1024,7 @@ export default function Page() {
 
     group.subjects.forEach(s => {
       const status = subjectStatuses[s.id];
-      if (status && status !== "No cursada") {
+      if (status && status !== "No cursada" && status !== "En curso") {
         if (s.id === 3680 && isIntegracionIgnored) {
           return;
         }
@@ -857,7 +1055,7 @@ export default function Page() {
 
     ALL_SUBJECT_IDS.forEach(id => {
       const status = subjectStatuses[id];
-      if (status && status !== "No cursada") {
+      if (status && status !== "No cursada" && status !== "En curso") {
         if (id === 3680 && isIntegracionIgnored) {
           return;
         }
@@ -894,7 +1092,7 @@ export default function Page() {
         const approvedList: number[] = [];
         ALL_SUBJECT_IDS.forEach(id => {
           const val = subjectStatuses[id];
-          if ((val === "Aprobada" || val === "Final" || val === "No la voy a cursar") && !finalIgnorarIds.includes(id)) {
+          if ((val === "Aprobada" || val === "Final" || val === "En curso" || val === "No la voy a cursar") && !finalIgnorarIds.includes(id)) {
             approvedList.push(id);
           }
         });
@@ -907,8 +1105,24 @@ export default function Page() {
       }
     }
 
-    return { approved, total, percent, estimatedSemesters };
-  }, [subjectStatuses, semester, mounted]);
+    // Calculate Promedio (GPA)
+    let gradeSum = 0;
+    let gradeCount = 0;
+    ALL_SUBJECT_IDS.forEach(id => {
+      if (subjectStatuses[id] === "Aprobada") {
+        const g = subjectGrades[id];
+        if (typeof g === "number" && Number.isInteger(g) && g >= 4 && g <= 10) {
+          gradeSum += g;
+          gradeCount += 1;
+        }
+      }
+    });
+    const effectiveSum = gradeSum + failedCount * 2;
+    const effectiveCount = gradeCount + failedCount;
+    const promedio = effectiveCount > 0 ? (effectiveSum / effectiveCount).toFixed(2) : null;
+
+    return { approved, total, percent, estimatedSemesters, promedio, gradedCount: gradeCount };
+  }, [subjectStatuses, subjectGrades, failedCount, semester, mounted]);
 
   // Export recommendation to clipboard
   const handleExportToClipboard = () => {
@@ -960,7 +1174,7 @@ export default function Page() {
 
     ALL_SUBJECT_IDS.forEach(id => {
       const status = subjectStatuses[id];
-      if (status && status !== "No cursada") {
+      if (status && status !== "No cursada" && status !== "En curso") {
         if (id === 3680 && isIntegracionIgnored) return;
         approved++;
       }
@@ -976,6 +1190,9 @@ export default function Page() {
       approvedCount: approved,
       totalCount: total,
       subjectStatuses: { ...subjectStatuses },
+      subjectGrades: { ...subjectGrades },
+      failedCount,
+      showPromedio,
       numSubjects,
       semester,
       intermediatePriority
@@ -1005,11 +1222,28 @@ export default function Page() {
     const checkedIds: number[] = [];
     Object.entries(targetState.subjectStatuses).forEach(([sid, sval]) => {
       const parsedId = parseInt(sid, 10);
-      if (sval === "Aprobada" || sval === "Final" || sval === "No la voy a cursar") {
+      if (sval === "Aprobada" || sval === "Final" || sval === "En curso" || sval === "No la voy a cursar") {
         checkedIds.push(parsedId);
       }
     });
     localStorage.setItem("completedSubjects", JSON.stringify(checkedIds));
+
+    if (targetState.subjectGrades !== undefined) {
+      setSubjectGrades(targetState.subjectGrades);
+      if (Object.keys(targetState.subjectGrades).length > 0) {
+        localStorage.setItem("subjectGrades", JSON.stringify(targetState.subjectGrades));
+      } else {
+        localStorage.removeItem("subjectGrades");
+      }
+    }
+    if (targetState.failedCount !== undefined) {
+      setFailedCount(targetState.failedCount);
+      localStorage.setItem("failedCount", String(targetState.failedCount));
+    }
+    if (targetState.showPromedio !== undefined) {
+      setShowPromedio(targetState.showPromedio);
+      localStorage.setItem("showPromedio", String(targetState.showPromedio));
+    }
 
     let loadedSemester = semester;
     if (targetState.numSubjects !== undefined) {
@@ -1089,7 +1323,7 @@ export default function Page() {
     const approvedList: number[] = [];
     ALL_SUBJECT_IDS.forEach(id => {
       const val = activeStatuses[id];
-      if ((val === "Aprobada" || val === "Final" || val === "No la voy a cursar") && !finalIgnorarIds.includes(id)) {
+      if ((val === "Aprobada" || val === "Final" || val === "En curso" || val === "No la voy a cursar") && !finalIgnorarIds.includes(id)) {
         approvedList.push(id);
       }
     });
@@ -1300,12 +1534,12 @@ export default function Page() {
     const nextStatuses = { ...subjectStatuses };
     selectedOptionalIds.forEach(id => {
       if (id === 3671) {
-        if (subjectStatuses[3671] === "Final") {
+        if (subjectStatuses[3671] === "Final" || subjectStatuses[3671] === "En curso") {
           nextStatuses[3671] = "Aprobada";
           localStorage.setItem("subject-status-3671", "Aprobada");
         } else {
-          nextStatuses[3671] = "Final";
-          localStorage.setItem("subject-status-3671", "Final");
+          nextStatuses[3671] = "En curso";
+          localStorage.setItem("subject-status-3671", "En curso");
         }
       } else {
         nextStatuses[id] = "Aprobada";
@@ -1318,7 +1552,7 @@ export default function Page() {
     const checkedIds: number[] = [];
     Object.entries(nextStatuses).forEach(([sid, sval]) => {
       const parsedId = parseInt(sid, 10);
-      if (sval === "Aprobada" || sval === "Final" || sval === "No la voy a cursar") {
+      if (sval === "Aprobada" || sval === "Final" || sval === "En curso" || sval === "No la voy a cursar") {
         checkedIds.push(parsedId);
       }
     });
@@ -1357,6 +1591,10 @@ export default function Page() {
       });
 
       setSubjectStatuses(resetStatuses);
+      setSubjectGrades({});
+      setFailedCount(0);
+      setShowPromedio(true);
+      setShowDesaprobadosEditor(false);
       setNumSubjects(null);
       setNumSubjectsError(false);
       setSemester(1);
@@ -1772,13 +2010,117 @@ export default function Page() {
             </button>
           </div>
         </div>
+
+        {showPromedio ? (
+          <div className="stat-item stat-item-promedio">
+            <button
+              type="button"
+              className="kpi-visibility-btn"
+              onClick={() => handleToggleShowPromedio(false)}
+              title="Ocultar tarjeta de promedio"
+              aria-label="Ocultar tarjeta de promedio"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+            </button>
+            <div className="stat-value">{stats.promedio ?? "—"}</div>
+            <div className="stat-label">
+              Promedio
+              <button
+                type="button"
+                className="help-trigger"
+                data-tooltip="Calculado con las notas finales cargadas en materias aprobadas."
+              >
+                ⓘ
+              </button>
+            </div>
+            <button
+              type="button"
+              className={`desaprobados-toggle-chip ${failedCount > 0 ? "has-value" : ""}`}
+              onClick={() => setShowDesaprobadosEditor(prev => !prev)}
+            >
+              {failedCount > 0 ? `Desaprobados: ${failedCount}` : "Ajustar aplazos"}
+            </button>
+            {showDesaprobadosEditor && (
+              <div className="desaprobados-editor">
+                <div className="desaprobados-editor-header">
+                  <span>Aplazos</span>
+                  <button
+                    type="button"
+                    className="help-trigger"
+                    data-tooltip="Por cada materia o final en el que tu nota final es un 2, la facultad te baja el promedio que sale en el analítico."
+                  >
+                    ⓘ
+                  </button>
+                  <button
+                    type="button"
+                    className="desaprobados-close-btn"
+                    onClick={() => setShowDesaprobadosEditor(false)}
+                    aria-label="Cerrar editor de desaprobados"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="desaprobados-stepper">
+                  <button
+                    type="button"
+                    className="stepper-btn"
+                    onClick={() => handleFailedCountChange(failedCount - 1)}
+                    disabled={failedCount <= 0}
+                    aria-label="Restar desaprobado"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={0}
+                    max={200}
+                    className="desaprobados-input"
+                    value={failedCount}
+                    onChange={(e) => handleFailedCountChange(parseInt(e.target.value, 10) || 0)}
+                    aria-label="Cantidad de materias o finales desaprobados"
+                  />
+                  <button
+                    type="button"
+                    className="stepper-btn"
+                    onClick={() => handleFailedCountChange(failedCount + 1)}
+                    aria-label="Sumar desaprobado"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
       </section>
+      {!showPromedio && (
+        <div className="kpi-show-promedio-wrap">
+          <button
+            type="button"
+            className="kpi-show-promedio-btn"
+            onClick={() => handleToggleShowPromedio(true)}
+            title="Mostrar tarjeta de promedio"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            Mostrar promedio
+          </button>
+        </div>
+      )}
 
       {/* View Switcher: Calculadora vs Mapa */}
       {activeTab === "mapa" ? (
         <SubjectGraphMap
           subjectStatuses={subjectStatuses}
+          subjectGrades={subjectGrades}
           onStatusChange={handleSubjectStatusChange}
+          onGradeChange={handleSubjectGradeChange}
           onBatchStatusChange={handleBatchSubjectStatusChange}
           recommendedMap={recommendedMap}
           availableMap={availableMap}
@@ -1807,7 +2149,7 @@ export default function Page() {
             {/* Quick Selection Card */}
             <div className="glass-card quick-select-card">
               <div className="quick-select-title" style={{ marginBottom: "14px" }}>
-                Aprobar todas las materias de:
+                Aprobar las materias de:
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 {SUBJECT_GROUPS.map(group => {
@@ -1900,7 +2242,11 @@ export default function Page() {
                             const status = subjectStatuses[subject.id] || "No cursada";
 
                             const stateClass = status === "Final (ignorar)" ? "Final-ignorar" :
-                              status === "No la voy a cursar" ? "No-la-voy-a-cursar" : status;
+                              status === "No la voy a cursar" ? "No-la-voy-a-cursar" :
+                                status === "En curso" ? "En-curso" : status;
+                            const isFinalGroup = status === "Final" || status === "Final (ignorar)";
+                            const isNoCursadaGroup = status === "No cursada" || status === "En curso";
+
                             return (
                               <div key={subject.id} className={`subject-row state-${stateClass}`}>
                                 <div className="subject-info">
@@ -1912,62 +2258,95 @@ export default function Page() {
                                     <>
                                       <button
                                         type="button"
-                                        className="status-toggle-btn btn-no-cursar"
+                                        className={`status-toggle-btn btn-no-cursar ${status === "No la voy a cursar" ? "active-btn" : ""}`}
                                         onClick={() => handleSubjectStatusChange(subject.id, "No la voy a cursar")}
                                       >
                                         Ignorar
                                       </button>
                                       <button
                                         type="button"
-                                        className="status-toggle-btn btn-aprobada"
+                                        className={`status-toggle-btn btn-aprobada ${status === "Aprobada" ? "active-btn" : ""}`}
                                         onClick={() => handleSubjectStatusChange(subject.id, "Aprobada")}
                                       >
                                         Aprobada
                                       </button>
                                       <button
                                         type="button"
-                                        className="status-toggle-btn btn-no-cursada"
+                                        className={`status-toggle-btn btn-no-cursada ${isNoCursadaGroup ? "active-btn" : ""}`}
                                         onClick={() => handleSubjectStatusChange(subject.id, "No cursada")}
                                       >
                                         No cursada
                                       </button>
+                                      {(status === "Aprobada" || isNoCursadaGroup) && (
+                                        <>
+                                          <span className="subject-actions-separator" aria-hidden="true" />
+                                          <span className={`subject-actions-right ${recentlyChangedId === subject.id ? "contextual-highlight" : ""}`}>
+                                            {status === "Aprobada" ? (
+                                              <GradeInput
+                                                value={subjectGrades[subject.id]}
+                                                onChange={(g) => handleSubjectGradeChange(subject.id, g)}
+                                                ariaLabel={`Nota final de ${subject.nombre}`}
+                                              />
+                                            ) : (
+                                              <button
+                                                type="button"
+                                                className={`status-toggle-btn btn-en-curso ${status === "En curso" ? "active-btn" : ""}`}
+                                                onClick={() => handleSubjectStatusChange(subject.id, status === "En curso" ? "No cursada" : "En curso")}
+                                              >
+                                                En curso
+                                              </button>
+                                            )}
+                                          </span>
+                                        </>
+                                      )}
                                     </>
                                   ) : subject.id === 3671 ? (
                                     <>
                                       <button
                                         type="button"
-                                        className="status-toggle-btn btn-aprobada"
+                                        className={`status-toggle-btn btn-aprobada ${status === "Aprobada" ? "active-btn" : ""}`}
                                         onClick={() => handleSubjectStatusChange(subject.id, "Aprobada")}
                                       >
                                         Aprobada
                                       </button>
                                       <button
                                         type="button"
-                                        className="status-toggle-btn btn-final"
-                                        onClick={() => handleSubjectStatusChange(subject.id, "Final")}
-                                      >
-                                        En curso
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="status-toggle-btn btn-no-cursada"
+                                        className={`status-toggle-btn btn-no-cursada ${isNoCursadaGroup ? "active-btn" : ""}`}
                                         onClick={() => handleSubjectStatusChange(subject.id, "No cursada")}
                                       >
                                         No cursada
                                       </button>
+                                      <span className="subject-actions-separator" aria-hidden="true" />
+                                      <span className={`subject-actions-right ${recentlyChangedId === subject.id ? "contextual-highlight" : ""}`}>
+                                        {status === "Aprobada" ? (
+                                          <GradeInput
+                                            value={subjectGrades[subject.id]}
+                                            onChange={(g) => handleSubjectGradeChange(subject.id, g)}
+                                            ariaLabel={`Nota final de ${subject.nombre}`}
+                                          />
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            className={`status-toggle-btn btn-en-curso ${status === "En curso" ? "active-btn" : ""}`}
+                                            onClick={() => handleSubjectStatusChange(subject.id, status === "En curso" ? "No cursada" : "En curso")}
+                                          >
+                                            En curso
+                                          </button>
+                                        )}
+                                      </span>
                                     </>
                                   ) : (
                                     <>
                                       <button
                                         type="button"
-                                        className="status-toggle-btn btn-aprobada"
+                                        className={`status-toggle-btn btn-aprobada ${status === "Aprobada" ? "active-btn" : ""}`}
                                         onClick={() => handleSubjectStatusChange(subject.id, "Aprobada")}
                                       >
                                         Aprobada
                                       </button>
                                       <button
                                         type="button"
-                                        className="status-toggle-btn btn-final"
+                                        className={`status-toggle-btn btn-final ${isFinalGroup ? "active-btn" : ""}`}
                                         onClick={() => handleSubjectStatusChange(subject.id, "Final")}
                                         title="Te va a recomendar las correlativas. No las vas a poder promocionar salvo que metas el final"
                                       >
@@ -1975,19 +2354,40 @@ export default function Page() {
                                       </button>
                                       <button
                                         type="button"
-                                        className="status-toggle-btn btn-final-ignorar"
-                                        onClick={() => handleSubjectStatusChange(subject.id, "Final (ignorar)")}
-                                        title="No te va a recomendar las correlativas"
-                                      >
-                                        Final (ignorar)
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="status-toggle-btn btn-no-cursada"
+                                        className={`status-toggle-btn btn-no-cursada ${isNoCursadaGroup ? "active-btn" : ""}`}
                                         onClick={() => handleSubjectStatusChange(subject.id, "No cursada")}
                                       >
                                         No cursada
                                       </button>
+                                      <span className="subject-actions-separator" aria-hidden="true" />
+                                      <span className={`subject-actions-right ${recentlyChangedId === subject.id ? "contextual-highlight" : ""}`}>
+                                        {status === "Aprobada" && (
+                                          <GradeInput
+                                            value={subjectGrades[subject.id]}
+                                            onChange={(g) => handleSubjectGradeChange(subject.id, g)}
+                                            ariaLabel={`Nota final de ${subject.nombre}`}
+                                          />
+                                        )}
+                                        {isFinalGroup && (
+                                          <button
+                                            type="button"
+                                            className={`status-toggle-btn btn-final-ignorar ${status === "Final (ignorar)" ? "active-btn" : ""}`}
+                                            onClick={() => handleSubjectStatusChange(subject.id, status === "Final (ignorar)" ? "Final" : "Final (ignorar)")}
+                                            title="No te va a recomendar las correlativas"
+                                          >
+                                            Ignorar
+                                          </button>
+                                        )}
+                                        {isNoCursadaGroup && (
+                                          <button
+                                            type="button"
+                                            className={`status-toggle-btn btn-en-curso ${status === "En curso" ? "active-btn" : ""}`}
+                                            onClick={() => handleSubjectStatusChange(subject.id, status === "En curso" ? "No cursada" : "En curso")}
+                                          >
+                                            En curso
+                                          </button>
+                                        )}
+                                      </span>
                                     </>
                                   )}
                                 </div>

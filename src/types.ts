@@ -1,4 +1,4 @@
-export type SubjectStatus = 'Aprobada' | 'Final' | 'Final (ignorar)' | 'No la voy a cursar' | 'No cursada';
+export type SubjectStatus = 'Aprobada' | 'Final' | 'Final (ignorar)' | 'En curso' | 'No la voy a cursar' | 'No cursada';
 
 export type ActiveTab = 'calculadora' | 'mapa';
 
@@ -33,6 +33,9 @@ export interface SaveState {
   approvedCount: number;
   totalCount: number;
   subjectStatuses: Record<number, SubjectStatus>;
+  subjectGrades?: Record<number, number>;
+  failedCount?: number;
+  showPromedio?: boolean;
   numSubjects?: number | null;
   semester?: number;
   intermediatePriority?: boolean;
@@ -40,6 +43,9 @@ export interface SaveState {
 
 export interface UserActiveState {
   subjectStatuses: Record<number, SubjectStatus>;
+  subjectGrades?: Record<number, number>;
+  failedCount?: number;
+  showPromedio?: boolean;
   numSubjects: number | null;
   semester: number;
   intermediatePriority: boolean;
@@ -53,6 +59,9 @@ export interface UserCloudData {
   updatedAt: number;
   activeState: {
     subjectStatuses: Record<string, SubjectStatus>;
+    subjectGrades?: Record<string, number>;
+    failedCount?: number;
+    showPromedio?: boolean;
     numSubjects: number | null;
     semester: number;
     intermediatePriority: boolean;

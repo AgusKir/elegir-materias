@@ -12,6 +12,7 @@ const VALID_STATUSES = new Set<SubjectStatus>([
   "Aprobada",
   "Final",
   "Final (ignorar)",
+  "En curso",
   "No la voy a cursar",
   "No cursada",
 ]);
@@ -56,6 +57,50 @@ function serializeStatusMap(map: Record<number, SubjectStatus>): Record<string, 
     }
   }
   return out;
+}
+
+function sanitizeGradesMap(raw: unknown): Record<number, number> {
+  const result: Record<number, number> = {};
+  if (!raw || typeof raw !== "object") return result;
+
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    const id = Number(key);
+    if (
+      Number.isInteger(id) &&
+      VALID_SUBJECT_IDS.has(id) &&
+      typeof val === "number" &&
+      Number.isInteger(val) &&
+      (val === 0 || (val >= 4 && val <= 10))
+    ) {
+      result[id] = val;
+    }
+  }
+  return result;
+}
+
+function serializeGradesMap(map?: Record<number, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!map) return out;
+  for (const [key, val] of Object.entries(map)) {
+    const id = Number(key);
+    if (
+      Number.isInteger(id) &&
+      VALID_SUBJECT_IDS.has(id) &&
+      typeof val === "number" &&
+      Number.isInteger(val) &&
+      (val === 0 || (val >= 4 && val <= 10))
+    ) {
+      out[String(id)] = val;
+    }
+  }
+  return out;
+}
+
+function sanitizeFailedCount(val: unknown): number {
+  if (typeof val === "number" && Number.isInteger(val) && val >= 0 && val <= 200) {
+    return val;
+  }
+  return 0;
 }
 
 function sanitizeNumSubjects(val: unknown): number | null {
@@ -105,6 +150,7 @@ function sanitizeSaveSlot(raw: unknown, expectedSlotId: 1 | 2 | 3): SaveState | 
       : VALID_SUBJECT_IDS.size;
 
   const subjectStatuses = sanitizeStatusMap(obj.subjectStatuses);
+  const subjectGrades = sanitizeGradesMap(obj.subjectGrades);
 
   const sanitized: SaveState = {
     slotId: expectedSlotId,
@@ -115,6 +161,15 @@ function sanitizeSaveSlot(raw: unknown, expectedSlotId: 1 | 2 | 3): SaveState | 
     subjectStatuses,
   };
 
+  if (Object.keys(subjectGrades).length > 0) {
+    sanitized.subjectGrades = subjectGrades;
+  }
+  if ("failedCount" in obj) {
+    sanitized.failedCount = sanitizeFailedCount(obj.failedCount);
+  }
+  if ("showPromedio" in obj && typeof obj.showPromedio === "boolean") {
+    sanitized.showPromedio = obj.showPromedio;
+  }
   if ("numSubjects" in obj) {
     sanitized.numSubjects = sanitizeNumSubjects(obj.numSubjects);
   }
@@ -144,6 +199,21 @@ function serializeSaveSlotForFirestore(slot: SaveState | null, slotId: 1 | 2 | 3
     subjectStatuses: serializedStatuses,
   };
 
+  if (slot.subjectGrades) {
+    const serializedGrades: Record<number, number> = {};
+    for (const [k, v] of Object.entries(serializeGradesMap(slot.subjectGrades))) {
+      serializedGrades[Number(k)] = v;
+    }
+    if (Object.keys(serializedGrades).length > 0) {
+      out.subjectGrades = serializedGrades;
+    }
+  }
+  if (typeof slot.failedCount === "number") {
+    out.failedCount = sanitizeFailedCount(slot.failedCount);
+  }
+  if (typeof slot.showPromedio === "boolean") {
+    out.showPromedio = slot.showPromedio;
+  }
   if (slot.numSubjects !== undefined) {
     out.numSubjects = sanitizeNumSubjects(slot.numSubjects);
   }
@@ -165,6 +235,9 @@ export function buildCloudPayload(
     updatedAt: Date.now(),
     activeState: {
       subjectStatuses: serializeStatusMap(active.subjectStatuses),
+      subjectGrades: serializeGradesMap(active.subjectGrades),
+      failedCount: sanitizeFailedCount(active.failedCount),
+      showPromedio: active.showPromedio !== false,
       numSubjects: sanitizeNumSubjects(active.numSubjects),
       semester: sanitizeSemester(active.semester),
       intermediatePriority: Boolean(active.intermediatePriority),
@@ -199,6 +272,9 @@ export function parseCloudPayload(raw: unknown): {
 
   const activeState: UserActiveState = {
     subjectStatuses: sanitizeStatusMap(activeObj.subjectStatuses),
+    subjectGrades: sanitizeGradesMap(activeObj.subjectGrades),
+    failedCount: sanitizeFailedCount(activeObj.failedCount),
+    showPromedio: typeof activeObj.showPromedio === "boolean" ? activeObj.showPromedio : true,
     numSubjects: sanitizeNumSubjects(activeObj.numSubjects),
     semester: sanitizeSemester(activeObj.semester),
     intermediatePriority: Boolean(activeObj.intermediatePriority),
@@ -250,6 +326,8 @@ export function hasMeaningfulLocalData(
   if (active.numSubjects !== null) return true;
   if (active.semester !== 1) return true;
   if (active.intermediatePriority) return true;
+  if (active.failedCount && active.failedCount > 0) return true;
+  if (active.subjectGrades && Object.keys(active.subjectGrades).length > 0) return true;
 
   for (const [idStr, status] of Object.entries(active.subjectStatuses)) {
     const id = Number(idStr);

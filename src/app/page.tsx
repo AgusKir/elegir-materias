@@ -3180,7 +3180,7 @@ export default function Page() {
                   <strong>{countApprovedInStatuses(syncConflictModal.cloudData.activeState.subjectStatuses)}</strong> materias cargadas
                 </div>
                 <div className="conflict-card-stat">
-                  <strong>{[1, 2, 3].filter(id => Boolean(syncConflictModal.cloudData.saveSlots[id])).length}</strong> estados guardados
+                  <strong>{[1, 2, 3].filter(id => Boolean(syncConflictModal.cloudData.saveSlots[id])).length}</strong> estado(s) guardado(s)
                 </div>
                 {syncConflictModal.cloudData.updatedAt > 0 && (
                   <div className="conflict-card-date">

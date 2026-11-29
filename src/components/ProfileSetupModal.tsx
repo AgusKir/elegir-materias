@@ -278,7 +278,7 @@ export default function ProfileSetupModal({
 
             <label className="privacy-toggle-row">
               <div className="privacy-toggle-text">
-                <span className="privacy-toggle-title">Permitir solicitudes de amistad</span>
+                <span className="privacy-toggle-title">Solicitudes de amistad</span>
                 <span className="privacy-toggle-desc">
                   Otros usuarios pueden buscarte por @usuario y enviarte solicitud.
                 </span>
@@ -295,7 +295,7 @@ export default function ProfileSetupModal({
 
             <label className="privacy-toggle-row">
               <div className="privacy-toggle-text">
-                <span className="privacy-toggle-title">Permitir ver mi mapa de correlatividades</span>
+                <span className="privacy-toggle-title">Mapa de correlatividades</span>
                 <span className="privacy-toggle-desc">
                   Tus amigos pueden ver tu mapa de materias. Si lo desactivás, igual van a ver qué materias estás cursando.
                 </span>
@@ -312,7 +312,7 @@ export default function ProfileSetupModal({
 
             <label className="privacy-toggle-row">
               <div className="privacy-toggle-text">
-                <span className="privacy-toggle-title">Permitir ver mi promedio</span>
+                <span className="privacy-toggle-title">Promedio</span>
                 <span className="privacy-toggle-desc">
                   Muestra tu promedio a tus amigos.
                 </span>

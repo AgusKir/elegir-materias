@@ -91,7 +91,7 @@ export default function FriendsDrawer({
       let text = "No se pudo enviar la solicitud.";
       if (code === "USER_NOT_FOUND") text = "No hay ningún usuario con ese nombre.";
       else if (code === "SELF_REQUEST") text = "¿En serio? Bueno, mejor solo que mal acompañado...";
-      else if (code === "REQUESTS_DISABLED") text = "Este usuario tiene desactivadas las solicitudes.";
+      else if (code === "REQUESTS_DISABLED") text = "Este usuario tiene desactivadas las solicitudes. Mejor no molestar...";
       else if (code === "ALREADY_FRIENDS") text = "Ese usuario ya es tu amigo. Si tanto te interesa su amistad, invitalo a unos mates.";
       else if (code === "REQUEST_ALREADY_SENT") text = "No seas manija, todavía no te aceptó.";
       else if (code === "INCOMING_REQUEST_EXISTS") {

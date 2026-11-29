@@ -1,6 +1,6 @@
 export type SubjectStatus = 'Aprobada' | 'Final' | 'Final (ignorar)' | 'En curso' | 'No la voy a cursar' | 'No cursada';
 
-export type ActiveTab = 'calculadora' | 'mapa';
+export type ActiveTab = 'calculadora' | 'mapa' | 'horarios';
 
 export interface SubjectData {
   id: number;

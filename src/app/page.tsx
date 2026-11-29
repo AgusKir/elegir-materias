@@ -24,6 +24,7 @@ import {
   getPrerequisitesMap
 } from "../utils/planDeEstudios";
 import SubjectGraphMap from "../components/SubjectGraphMap";
+import HorariosSection from "../components/HorariosSection";
 import GradeInput from "../components/GradeInput";
 import ProfileSetupModal from "../components/ProfileSetupModal";
 import FriendsDrawer from "../components/FriendsDrawer";
@@ -2208,6 +2209,16 @@ export default function Page() {
             </svg>
             Mapa de Correlatividades
           </button>
+          <button
+            type="button"
+            className={`tab-nav-btn ${activeTab === "horarios" ? "active" : ""}`}
+            onClick={() => setActiveTab("horarios")}
+          >
+            <svg className="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            Horarios
+          </button>
         </div>
       </header>
 
@@ -2340,7 +2351,7 @@ export default function Page() {
         </div>
       )}
 
-      {/* View Switcher: Calculadora vs Mapa */}
+      {/* View Switcher: Calculadora vs Mapa vs Horarios */}
       {activeTab === "mapa" ? (
         <SubjectGraphMap
           subjectStatuses={subjectStatuses}
@@ -2352,6 +2363,16 @@ export default function Page() {
           availableMap={availableMap}
           semester={semester}
           onNavigateToCalculator={() => setActiveTab("calculadora")}
+        />
+      ) : activeTab === "horarios" ? (
+        <HorariosSection
+          allSubjects={SUBJECT_GROUPS.flatMap((g) => g.subjects)}
+          prerequisitesMap={prereqsMap}
+          subjectStatuses={subjectStatuses}
+          recommendedMap={recommendedMap}
+          availableMap={availableMap}
+          hasCalculated={hasCalculated}
+          semester={semester}
         />
       ) : (
         <>

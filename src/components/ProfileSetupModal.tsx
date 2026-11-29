@@ -67,6 +67,15 @@ export default function ProfileSetupModal({
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
 
   useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     if (!isOpen || username) return;
     const interval = setInterval(() => {
       setPlaceholderIndex((prev) => {

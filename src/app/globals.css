@@ -4006,8 +4006,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 1200;
-  background: rgba(5, 8, 16, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(5, 8, 16, 0.86);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4019,6 +4018,7 @@ body {
   max-width: 480px;
   max-height: 90vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 22px;
   border-radius: 16px;
   border: 1px solid var(--border-color);

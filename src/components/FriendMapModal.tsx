@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import SubjectGraphMap from "./SubjectGraphMap";
 import type { FriendView, SubjectStatus } from "../types";
 
@@ -15,12 +15,31 @@ export default function FriendMapModal({
   semester,
   onClose,
 }: FriendMapModalProps) {
+  useEffect(() => {
+    if (!friend) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [friend]);
+
   const friendStatuses = useMemo(() => {
     const out: Record<number, SubjectStatus> = {};
     if (!friend?.snapshot?.subjectStatuses) return out;
     for (const [k, v] of Object.entries(friend.snapshot.subjectStatuses)) {
       const id = Number(k);
       if (!Number.isNaN(id)) out[id] = v;
+    }
+    return out;
+  }, [friend]);
+
+  const friendGrades = useMemo(() => {
+    const out: Record<number, number> = {};
+    if (!friend?.profile.allowViewPromedio || !friend?.snapshot?.subjectGrades) return out;
+    for (const [k, v] of Object.entries(friend.snapshot.subjectGrades)) {
+      const id = Number(k);
+      if (!Number.isNaN(id) && typeof v === "number") out[id] = v;
     }
     return out;
   }, [friend]);
@@ -78,6 +97,7 @@ export default function FriendMapModal({
         <div className="friend-map-modal-body">
           <SubjectGraphMap
             subjectStatuses={friendStatuses}
+            subjectGrades={friendGrades}
             recommendedMap={{}}
             availableMap={{}}
             semester={semester}

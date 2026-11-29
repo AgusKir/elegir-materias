@@ -4251,7 +4251,7 @@ body {
 
 .friends-drawer {
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -4564,8 +4564,7 @@ body {
   position: fixed;
   inset: 0;
   z-index: 1250;
-  background: rgba(5, 8, 16, 0.78);
-  backdrop-filter: blur(6px);
+  background: rgba(5, 8, 16, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4604,6 +4603,7 @@ body {
 .friend-map-modal-body {
   flex: 1;
   overflow: auto;
+  overscroll-behavior: contain;
   padding: 12px;
 }
 
@@ -4617,4 +4617,46 @@ body {
   .friend-map-modal {
     height: 94vh;
   }
+}
+
+.friend-together-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.friend-together-toggle {
+  background: none;
+  border: none;
+  padding: 2px 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.friend-together-toggle:hover {
+  color: var(--text-primary);
+}
+
+.friend-subject-chip.together {
+  background: rgba(99, 102, 241, 0.14);
+  border-color: rgba(99, 102, 241, 0.45);
+}
+
+.friend-career-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.light-mode .friend-career-pill {
+  color: #0369a1;
 }

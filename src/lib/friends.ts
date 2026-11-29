@@ -221,6 +221,7 @@ export async function syncFriendSnapshot(params: {
 
   let promedio: string | null = null;
   let gradedCount = 0;
+  const serializedGrades: Record<string, number> = {};
 
   if (params.allowViewPromedio) {
     let gradeSum = 0;
@@ -230,6 +231,7 @@ export async function syncFriendSnapshot(params: {
         if (typeof g === "number" && Number.isInteger(g) && g >= 4 && g <= 10) {
           gradeSum += g;
           gradedCount += 1;
+          serializedGrades[String(id)] = g;
         }
       }
     }
@@ -241,6 +243,7 @@ export async function syncFriendSnapshot(params: {
   const snapshot: FriendSnapshot = {
     enCursoIds,
     subjectStatuses: serializedStatuses,
+    subjectGrades: serializedGrades,
     promedio,
     gradedCount,
     updatedAt: Date.now(),

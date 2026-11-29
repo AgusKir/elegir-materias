@@ -250,12 +250,15 @@ export default function SubjectGraphMap({
 
     isDraggingRef.current = true;
     hasDraggedRef.current = false;
+    const modalScrollParent = containerRef.current.closest(".friend-map-modal-body") as HTMLElement | null;
     dragStartRef.current = {
       x: e.clientX,
       y: e.clientY,
       scrollLeft: containerRef.current.scrollLeft,
       scrollTop: containerRef.current.scrollTop,
-      windowScrollY: window.scrollY || document.documentElement.scrollTop
+      windowScrollY: modalScrollParent
+        ? modalScrollParent.scrollTop
+        : window.scrollY || document.documentElement.scrollTop
     };
   };
 
@@ -272,12 +275,18 @@ export default function SubjectGraphMap({
       containerRef.current.scrollLeft = dragStartRef.current.scrollLeft - dx;
       if (containerRef.current.scrollHeight > containerRef.current.clientHeight) {
         containerRef.current.scrollTop = dragStartRef.current.scrollTop - dy;
+      } else {
+        const modalScrollParent = containerRef.current.closest(".friend-map-modal-body") as HTMLElement | null;
+        if (modalScrollParent) {
+          modalScrollParent.scrollTop = dragStartRef.current.windowScrollY - dy;
+        } else {
+          window.scrollTo({
+            top: dragStartRef.current.windowScrollY - dy,
+            left: window.scrollX,
+            behavior: "instant" as ScrollBehavior
+          });
+        }
       }
-      window.scrollTo({
-        top: dragStartRef.current.windowScrollY - dy,
-        left: window.scrollX,
-        behavior: "instant" as any
-      });
     }
   };
 
@@ -970,7 +979,13 @@ export default function SubjectGraphMap({
             </div>
             ) : (
               <div className="modal-status-changer">
-                <span className="modal-label">Estado actual: <strong>{selectedSubjectData.status}</strong></span>
+                <span className="modal-label">
+                  Estado actual: <strong>{selectedSubjectData.status}</strong>
+                  {selectedSubjectData.status === "Aprobada" &&
+                    subjectGrades[selectedSubjectData.id] !== undefined && (
+                      <> · Nota: <strong>{subjectGrades[selectedSubjectData.id]}</strong></>
+                    )}
+                </span>
               </div>
             )}
 

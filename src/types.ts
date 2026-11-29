@@ -96,6 +96,7 @@ export interface PublicProfile {
 export interface FriendSnapshot {
   enCursoIds: number[];
   subjectStatuses: Record<string, SubjectStatus>;
+  subjectGrades?: Record<string, number>;
   promedio: string | null;
   gradedCount: number;
   updatedAt: number;

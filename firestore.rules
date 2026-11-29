@@ -155,11 +155,12 @@ service cloud.firestore {
     function isValidFriendSnapshot(data) {
       return data is map &&
         data.keys().hasAll(['enCursoIds', 'subjectStatuses', 'promedio', 'gradedCount', 'updatedAt']) &&
-        data.keys().hasOnly(['enCursoIds', 'subjectStatuses', 'promedio', 'gradedCount', 'updatedAt']) &&
+        data.keys().hasOnly(['enCursoIds', 'subjectStatuses', 'subjectGrades', 'promedio', 'gradedCount', 'updatedAt']) &&
         data.enCursoIds is list &&
         data.enCursoIds.size() <= 100 &&
         data.subjectStatuses is map &&
         data.subjectStatuses.size() <= 100 &&
+        (!('subjectGrades' in data) || (data.subjectGrades is map && data.subjectGrades.size() <= 100)) &&
         (data.promedio == null || (data.promedio is string && data.promedio.size() <= 8)) &&
         data.gradedCount is int &&
         data.gradedCount >= 0 &&

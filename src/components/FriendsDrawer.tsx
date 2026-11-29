@@ -7,8 +7,16 @@ import {
   removeFriend,
   sendFriendRequestByUsername,
 } from "../lib/friends";
-import { getSubjectNamesMap } from "../utils/planDeEstudios";
-import type { FriendRequestDoc, FriendView, PublicProfile } from "../types";
+import { getPrerequisitesMap, getSubjectNamesMap, LISTADO_MATERIAS } from "../utils/planDeEstudios";
+import type { FriendRequestDoc, FriendView, PublicProfile, SubjectStatus } from "../types";
+
+const ALL_SUBJECT_IDS: number[] = LISTADO_MATERIAS.split("\n")
+  .map((line) => parseInt(line.trim().split(":")[0], 10))
+  .filter((id) => !Number.isNaN(id));
+
+function isPrereqMet(status: SubjectStatus | undefined): boolean {
+  return status === "Aprobada" || status === "Final";
+}
 
 interface FriendsDrawerProps {
   isOpen: boolean;
@@ -16,6 +24,7 @@ interface FriendsDrawerProps {
   currentUid: string | null;
   myUsername: string | null;
   myEnCursoIds: number[];
+  mySubjectStatuses: Record<number, SubjectStatus>;
   friends: FriendView[];
   requests: FriendRequestDoc[];
   requestProfiles: Record<string, PublicProfile>;
@@ -31,6 +40,7 @@ export default function FriendsDrawer({
   currentUid,
   myUsername,
   myEnCursoIds,
+  mySubjectStatuses,
   friends,
   requests,
   requestProfiles,
@@ -47,8 +57,10 @@ export default function FriendsDrawer({
   } | null>(null);
   const [busyPairId, setBusyPairId] = useState<string | null>(null);
   const [confirmRemovePairId, setConfirmRemovePairId] = useState<string | null>(null);
+  const [expandedTogether, setExpandedTogether] = useState<Record<string, boolean>>({});
 
   const subjectNamesMap = useMemo(() => getSubjectNamesMap(), []);
+  const prereqsMap = useMemo(() => getPrerequisitesMap(), []);
   const myEnCursoSet = useMemo(() => new Set(myEnCursoIds), [myEnCursoIds]);
 
   const incomingRequests = useMemo(
@@ -338,6 +350,31 @@ export default function FriendsDrawer({
                     const matchCount = enCursoIds.filter((id) => myEnCursoSet.has(id)).length;
                     const isBusy = busyPairId === friend.pairId;
                     const isConfirmingRemove = confirmRemovePairId === friend.pairId;
+                    const isTogetherExpanded = Boolean(expandedTogether[friend.pairId]);
+                    const careerPercent =
+                      friend.profile.allowViewMap && friend.snapshot?.subjectStatuses
+                        ? Math.round(
+                          (ALL_SUBJECT_IDS.filter(
+                            (id) => friend.snapshot?.subjectStatuses?.[String(id)] === "Aprobada"
+                          ).length /
+                            ALL_SUBJECT_IDS.length) *
+                          100
+                        )
+                        : null;
+
+                    const canTakeTogetherIds = friend.profile.allowViewMap
+                      ? ALL_SUBJECT_IDS.filter((id) => {
+                        const myStatus = mySubjectStatuses[id] || "No cursada";
+                        const friendStatus = friend.snapshot?.subjectStatuses?.[String(id)] || "No cursada";
+                        if (myStatus !== "No cursada" || friendStatus !== "No cursada") return false;
+                        const prereqs = prereqsMap[id] || [];
+                        return prereqs.every(
+                          (pId) =>
+                            isPrereqMet(mySubjectStatuses[pId]) &&
+                            isPrereqMet(friend.snapshot?.subjectStatuses?.[String(pId)])
+                        );
+                      })
+                      : [];
 
                     return (
                       <div key={friend.pairId} className="friend-card">
@@ -361,10 +398,15 @@ export default function FriendsDrawer({
                               </span>
                               <span className="friend-username">
                                 @{friend.profile.username || "sin-usuario"}
+                                {careerPercent !== null && (
+                                  <span className="friend-career-pill">
+                                    {careerPercent}%
+                                  </span>
+                                )}
                                 {friend.profile.allowViewPromedio &&
                                   friend.snapshot?.promedio && (
                                     <span className="friend-promedio-pill">
-                                      Promedio {friend.snapshot.promedio}
+                                      {friend.snapshot.promedio}
                                     </span>
                                   )}
                               </span>
@@ -421,6 +463,38 @@ export default function FriendsDrawer({
                             </div>
                           )}
                         </div>
+
+                        {friend.profile.allowViewMap && (
+                          <div className="friend-together-block">
+                            <button
+                              type="button"
+                              className="friend-together-toggle"
+                              onClick={() =>
+                                setExpandedTogether((prev) => ({
+                                  ...prev,
+                                  [friend.pairId]: !prev[friend.pairId],
+                                }))
+                              }
+                            >
+                              <span>{isTogetherExpanded ? "▾" : "▸"} Podrían cursar juntos... ({canTakeTogetherIds.length})</span>
+                            </button>
+                            {isTogetherExpanded && (
+                              canTakeTogetherIds.length === 0 ? (
+                                <div className="friend-no-encurso">
+                                  No tienen materias disponibles en común para cursar.
+                                </div>
+                              ) : (
+                                <div className="friend-encurso-chips">
+                                  {canTakeTogetherIds.map((id) => (
+                                    <span key={id} className="friend-subject-chip together">
+                                      {subjectNamesMap[id] || `Materia ${id}`}
+                                    </span>
+                                  ))}
+                                </div>
+                              )
+                            )}
+                          </div>
+                        )}
 
                         <div className="friend-card-footer">
                           {isConfirmingRemove ? (

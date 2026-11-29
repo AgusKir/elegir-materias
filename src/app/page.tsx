@@ -1924,138 +1924,138 @@ export default function Page() {
       <div className="top-actions">
         <div className="top-actions-left">
           {/* Google Account Sign-In / User Menu */}
-        <div className="auth-menu-container" ref={userMenuRef}>
-          {user ? (
-            <>
+          <div className="auth-menu-container" ref={userMenuRef}>
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  className="user-profile-btn"
+                  onClick={() => setShowUserMenu(prev => !prev)}
+                  title={user.email || "Cuenta de Google"}
+                  aria-label="Menú de cuenta"
+                >
+                  {user.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.displayName || "Usuario"}
+                      className="user-avatar"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="user-avatar-fallback">
+                      {(user.displayName || user.email || "U").charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="user-name-label">
+                    {myProfile?.displayName?.split(" ")[0] || user.displayName?.split(" ")[0] || "Mi cuenta"}
+                  </span>
+                  <span
+                    className={`sync-dot sync-${syncStatus}`}
+                    title={
+                      syncStatus === "syncing"
+                        ? "Guardando en la nube..."
+                        : syncStatus === "synced"
+                          ? "Guardado en la nube"
+                          : syncStatus === "error"
+                            ? "Error de sincronización"
+                            : "Conectado"
+                    }
+                  />
+                </button>
+
+                {showUserMenu && (
+                  <div className="user-dropdown glass-card">
+                    <div className="user-dropdown-header">
+                      <div className="user-dropdown-name">
+                        {myProfile?.displayName || user.displayName || "Usuario de Google"}
+                      </div>
+                      {myProfile?.username && (
+                        <div className="user-dropdown-username">@{myProfile.username}</div>
+                      )}
+                      <div className="user-dropdown-email">{user.email}</div>
+                      <div className={`user-sync-badge sync-${syncStatus}`}>
+                        {syncStatus === "syncing" && "⏳ Guardando en la nube..."}
+                        {syncStatus === "synced" && "☁️ Guardado automáticamente"}
+                        {syncStatus === "error" && "⚠️ Error al sincronizar"}
+                        {syncStatus === "idle" && "☁️ Cuenta conectada"}
+                      </div>
+                    </div>
+                    <div className="user-dropdown-actions">
+                      <button
+                        type="button"
+                        className="user-dropdown-btn"
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          setShowProfileModal(true);
+                        }}
+                      >
+                        ⚙️ Perfil y privacidad
+                      </button>
+                      <button
+                        type="button"
+                        className="user-dropdown-btn"
+                        onClick={handleManualSyncNow}
+                      >
+                        🔄 Sincronizar datos
+                      </button>
+                      <button
+                        type="button"
+                        className="user-dropdown-btn danger"
+                        onClick={handleGoogleSignOut}
+                      >
+                        Cerrar sesión
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
               <button
                 type="button"
-                className="user-profile-btn"
-                onClick={() => setShowUserMenu(prev => !prev)}
-                title={user.email || "Cuenta de Google"}
-                aria-label="Menú de cuenta"
+                className="google-signin-btn"
+                onClick={handleGoogleSignIn}
+                disabled={authLoading}
+                title="Iniciar sesión con Google para guardar tu progreso en la nube"
               >
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.displayName || "Usuario"}
-                    className="user-avatar"
-                    referrerPolicy="no-referrer"
+                <svg className="google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
                   />
-                ) : (
-                  <span className="user-avatar-fallback">
-                    {(user.displayName || user.email || "U").charAt(0).toUpperCase()}
-                  </span>
-                )}
-                <span className="user-name-label">
-                  {myProfile?.displayName?.split(" ")[0] || user.displayName?.split(" ")[0] || "Mi cuenta"}
-                </span>
-                <span
-                  className={`sync-dot sync-${syncStatus}`}
-                  title={
-                    syncStatus === "syncing"
-                      ? "Guardando en la nube..."
-                      : syncStatus === "synced"
-                        ? "Guardado en la nube"
-                        : syncStatus === "error"
-                          ? "Error de sincronización"
-                          : "Conectado"
-                  }
-                />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                  />
+                </svg>
+                <span>{authLoading ? "Cargando..." : "Iniciar sesión"}</span>
               </button>
+            )}
+          </div>
 
-              {showUserMenu && (
-                <div className="user-dropdown glass-card">
-                  <div className="user-dropdown-header">
-                    <div className="user-dropdown-name">
-                      {myProfile?.displayName || user.displayName || "Usuario de Google"}
-                    </div>
-                    {myProfile?.username && (
-                      <div className="user-dropdown-username">@{myProfile.username}</div>
-                    )}
-                    <div className="user-dropdown-email">{user.email}</div>
-                    <div className={`user-sync-badge sync-${syncStatus}`}>
-                      {syncStatus === "syncing" && "⏳ Guardando en la nube..."}
-                      {syncStatus === "synced" && "☁️ Guardado automáticamente"}
-                      {syncStatus === "error" && "⚠️ Error al sincronizar"}
-                      {syncStatus === "idle" && "☁️ Cuenta conectada"}
-                    </div>
-                  </div>
-                  <div className="user-dropdown-actions">
-                    <button
-                      type="button"
-                      className="user-dropdown-btn"
-                      onClick={() => {
-                        setShowUserMenu(false);
-                        setShowProfileModal(true);
-                      }}
-                    >
-                      ⚙️ Perfil y privacidad
-                    </button>
-                    <button
-                      type="button"
-                      className="user-dropdown-btn"
-                      onClick={handleManualSyncNow}
-                    >
-                      🔄 Sincronizar datos
-                    </button>
-                    <button
-                      type="button"
-                      className="user-dropdown-btn danger"
-                      onClick={handleGoogleSignOut}
-                    >
-                      Cerrar sesión
-                    </button>
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <button
-              type="button"
-              className="google-signin-btn"
-              onClick={handleGoogleSignIn}
-              disabled={authLoading}
-              title="Iniciar sesión con Google para guardar tu progreso en la nube"
-            >
-              <svg className="google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                />
-              </svg>
-              <span>{authLoading ? "Cargando..." : "Iniciar sesión"}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Friends Drawer Toggle */}
-        <button
-          type="button"
-          className="friends-top-btn"
-          onClick={() => setShowFriendsDrawer(true)}
-          title="Amigos y materias en curso"
-          aria-label="Abrir panel de amigos"
-        >
-          <span className="friends-top-icon" aria-hidden="true">👥</span>
-          <span className="friends-top-label">Amigos</span>
-          {incomingFriendRequestsCount > 0 && (
-            <span className="friends-badge" title={`${incomingFriendRequestsCount} solicitudes pendientes`}>
-              {incomingFriendRequestsCount}
-            </span>
-          )}
-        </button>
+          {/* Friends Drawer Toggle */}
+          <button
+            type="button"
+            className="friends-top-btn"
+            onClick={() => setShowFriendsDrawer(true)}
+            title="Amigos y materias en curso"
+            aria-label="Abrir panel de amigos"
+          >
+            <span className="friends-top-icon" aria-hidden="true">👥</span>
+            <span className="friends-top-label">Amigos</span>
+            {incomingFriendRequestsCount > 0 && (
+              <span className="friends-badge" title={`${incomingFriendRequestsCount} solicitudes pendientes`}>
+                {incomingFriendRequestsCount}
+              </span>
+            )}
+          </button>
         </div>
 
         {/* Accessibility Daltonismo Dropdown */}
@@ -3216,7 +3216,7 @@ export default function Page() {
             setShowProfileModal(false);
             showToast(
               needsUsernameOnboarding
-                ? `¡Bienvenido @${savedProfile.username}!`
+                ? `¡Bienvenido, @${savedProfile.username}!`
                 : "Perfil y privacidad actualizados."
             );
           }}
@@ -3231,6 +3231,7 @@ export default function Page() {
         currentUid={user?.uid ?? null}
         myUsername={myProfile?.username ?? null}
         myEnCursoIds={myEnCursoIds}
+        mySubjectStatuses={subjectStatuses}
         friends={friendViews}
         requests={friendRequests}
         requestProfiles={socialProfiles}

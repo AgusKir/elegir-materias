@@ -442,7 +442,7 @@ export default function FriendsDrawer({
                           </div>
                           {sortedEnCurso.length === 0 ? (
                             <div className="friend-no-encurso">
-                              Sin materias marcadas como &quot;En curso&quot;
+                              No está cursando nada (o colgó en marcarlo en la página)
                             </div>
                           ) : (
                             <div className="friend-encurso-chips">

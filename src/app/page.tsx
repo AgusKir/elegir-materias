@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { db } from "../lib/firebase";
 import {
   SubjectStatus,
   SubjectData,
@@ -199,6 +201,29 @@ export default function Page() {
   const [showPromedio, setShowPromedio] = useState<boolean>(true);
   // Inline editor toggle for desaprobados inside the Promedio KPI card
   const [showDesaprobadosEditor, setShowDesaprobadosEditor] = useState<boolean>(false);
+  const [aplazosAcknowledged, setAplazosAcknowledged] = useState<boolean>(true);
+  const [showAplazosNotice, setShowAplazosNotice] = useState<boolean>(false);
+  const [walkthroughStep, setWalkthroughStep] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const ack = localStorage.getItem("elegir-materias:aplazos-acknowledged") === "1";
+      setAplazosAcknowledged(ack);
+    } catch {
+      setAplazosAcknowledged(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const ENABLE_SUMMER_WALKTHROUGH = false;
+    if (!ENABLE_SUMMER_WALKTHROUGH) return;
+    try {
+      const seen = localStorage.getItem("elegir-materias:summer-walkthrough-seen") === "1";
+      if (!seen) setWalkthroughStep(0);
+    } catch {
+      setWalkthroughStep(0);
+    }
+  }, []);
   // Brief highlight on contextual right-side control after status change
   const [recentlyChangedId, setRecentlyChangedId] = useState<number | null>(null);
   const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -240,6 +265,22 @@ export default function Page() {
 
   // Google Account & Cloud Sync state
   const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    if (!user || !db) return;
+    getDoc(doc(db, "users", user.uid))
+      .then((snap) => {
+        if (snap.exists() && snap.data()?.aplazosAcknowledged === true) {
+          setAplazosAcknowledged(true);
+          try {
+            localStorage.setItem("elegir-materias:aplazos-acknowledged", "1");
+          } catch {
+            // ignore storage errors
+          }
+        }
+      })
+      .catch(() => {});
+  }, [user]);
   const [authLoading, setAuthLoading] = useState<boolean>(isFirebaseConfigured);
   const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "synced" | "error">("idle");
   const [showUserMenu, setShowUserMenu] = useState<boolean>(false);
@@ -2044,7 +2085,7 @@ export default function Page() {
           {/* Friends Drawer Toggle */}
           <button
             type="button"
-            className="friends-top-btn"
+            className={`friends-top-btn ${walkthroughStep === 2 ? "walkthrough-highlight" : ""}`}
             onClick={() => setShowFriendsDrawer(true)}
             title="Amigos y materias en curso"
             aria-label="Abrir panel de amigos"
@@ -2201,7 +2242,7 @@ export default function Page() {
           </button>
           <button
             type="button"
-            className={`tab-nav-btn ${activeTab === "mapa" ? "active" : ""}`}
+            className={`tab-nav-btn ${activeTab === "mapa" ? "active" : ""} ${walkthroughStep === 1 ? "walkthrough-highlight" : ""}`}
             onClick={() => setActiveTab("mapa")}
           >
             <svg className="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2211,7 +2252,7 @@ export default function Page() {
           </button>
           <button
             type="button"
-            className={`tab-nav-btn ${activeTab === "horarios" ? "active" : ""}`}
+            className={`tab-nav-btn ${activeTab === "horarios" ? "active" : ""} ${walkthroughStep === 0 ? "walkthrough-highlight" : ""}`}
             onClick={() => setActiveTab("horarios")}
           >
             <svg className="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2221,6 +2262,37 @@ export default function Page() {
           </button>
         </div>
       </header>
+
+      {walkthroughStep !== null && (
+        <div className="summer-walkthrough-toast" role="status" aria-live="polite">
+          <p className="summer-walkthrough-text">
+            {walkthroughStep === 0 &&
+              "¡Ya está publicada la oferta de materias de verano! En la sección Horarios podés ver en qué horarios te podés anotar."}
+            {walkthroughStep === 1 &&
+              "También podés ver tu progreso en el Mapa de Correlatividades"}
+            {walkthroughStep === 2 &&
+              "También podés agregar amigos, ver sus materias y saber qué materias podrían cursar juntos :D"}
+          </p>
+          <button
+            type="button"
+            className="summer-walkthrough-btn"
+            onClick={() => {
+              if (walkthroughStep < 2) {
+                setWalkthroughStep(walkthroughStep + 1);
+              } else {
+                setWalkthroughStep(null);
+                try {
+                  localStorage.setItem("elegir-materias:summer-walkthrough-seen", "1");
+                } catch {
+                  // ignore storage errors
+                }
+              }
+            }}
+          >
+            {walkthroughStep < 2 ? "Siguiente" : "Finalizar"}
+          </button>
+        </div>
+      )}
 
       {/* Stats Dashboard */}
       <section className="stats-dashboard glass-card">
@@ -2263,7 +2335,56 @@ export default function Page() {
                 <line x1="1" y1="1" x2="23" y2="23" />
               </svg>
             </button>
-            <div className="stat-value">{stats.promedio ?? "—"}</div>
+            <div className="stat-value">
+              {aplazosAcknowledged ? (
+                stats.promedio ?? "—"
+              ) : (
+                <div
+                  className="aplazos-badge-wrapper"
+                  onMouseEnter={() => setShowAplazosNotice(true)}
+                  onMouseLeave={() => setShowAplazosNotice(false)}
+                >
+                  <button
+                    type="button"
+                    className="aplazos-important-badge"
+                    onClick={() => setShowAplazosNotice((prev) => !prev)}
+                    aria-label="Aviso importante sobre promedio y aplazos"
+                  >
+                    !
+                  </button>
+                  {showAplazosNotice && (
+                    <div className="aplazos-notice-popover" role="dialog" aria-label="Aviso sobre aplazos">
+                      <p>
+                        Por cada final o materia en la que tu nota sea 2, la facultad te baja un poco el promedio en el analítico. Con el botón de &quot;Sumar aplazos&quot; podés registrarlos para tener una mejor noción de tu promedio.
+                      </p>
+                      <button
+                        type="button"
+                        className="aplazos-entendido-btn"
+                        onClick={() => {
+                          setAplazosAcknowledged(true);
+                          setShowAplazosNotice(false);
+                          setShowDesaprobadosEditor(true);
+                          try {
+                            localStorage.setItem("elegir-materias:aplazos-acknowledged", "1");
+                          } catch {
+                            // ignore storage errors
+                          }
+                          if (user && db) {
+                            setDoc(
+                              doc(db, "users", user.uid),
+                              { aplazosAcknowledged: true },
+                              { merge: true }
+                            ).catch(() => {});
+                          }
+                        }}
+                      >
+                        Entendido
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             <div className="stat-label">
               Promedio
               <button
@@ -2279,7 +2400,7 @@ export default function Page() {
               className={`desaprobados-toggle-chip ${failedCount > 0 ? "has-value" : ""}`}
               onClick={() => setShowDesaprobadosEditor(prev => !prev)}
             >
-              {failedCount > 0 ? `Desaprobados: ${failedCount}` : "Ajustar aplazos"}
+              {failedCount > 0 ? `Aplazos: ${failedCount}` : "Sumar aplazos"}
             </button>
             {showDesaprobadosEditor && (
               <div className="desaprobados-editor">
@@ -2288,7 +2409,7 @@ export default function Page() {
                   <button
                     type="button"
                     className="help-trigger"
-                    data-tooltip="Por cada materia o final en el que tu nota final es un 2, la facultad te baja el promedio que sale en el analítico."
+                    data-tooltip="Por cada final o materia en la que tu nota sea 2, la facultad te baja un poco el promedio en el analítico."
                   >
                     ⓘ
                   </button>

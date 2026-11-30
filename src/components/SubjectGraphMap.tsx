@@ -188,6 +188,7 @@ interface SubjectGraphMapProps {
   semester: number;
   onNavigateToCalculator?: () => void;
   readOnly?: boolean;
+  initialZoom?: number;
 }
 
 export default function SubjectGraphMap({
@@ -199,17 +200,18 @@ export default function SubjectGraphMap({
   recommendedMap,
   availableMap,
   semester,
-  readOnly = false
+  readOnly = false,
+  initialZoom = 1
 }: SubjectGraphMapProps) {
   const [selectedSubjectId, setSelectedSubjectId] = useState<number | null>(null);
   const [hoveredSubjectId, setHoveredSubjectId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [showAllConnections, setShowAllConnections] = useState<boolean>(false);
   const [zoomLevel, setZoomLevel] = useState<number>(() => {
-    if (readOnly || typeof window === "undefined") return 1;
+    if (readOnly || typeof window === "undefined") return initialZoom;
     const saved = localStorage.getItem("mapZoomLevel");
     const parsed = saved ? parseFloat(saved) : NaN;
-    return Number.isFinite(parsed) && parsed >= 0.4 && parsed <= 2 ? parsed : 1;
+    return Number.isFinite(parsed) && parsed >= 0.4 && parsed <= 2 ? parsed : initialZoom;
   });
 
   useEffect(() => {

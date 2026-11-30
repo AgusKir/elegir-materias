@@ -745,6 +745,85 @@ body {
   position: relative;
 }
 
+.aplazos-badge-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aplazos-important-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.12);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.aplazos-important-badge:hover {
+  transform: scale(1.08);
+  background: rgba(245, 158, 11, 0.28);
+}
+
+.aplazos-notice-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  background: var(--surface, #1e293b);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  z-index: 60;
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text-primary, #f8fafc);
+}
+
+.aplazos-notice-popover::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.aplazos-notice-popover p {
+  margin: 0 0 10px 0;
+}
+
+.aplazos-entendido-btn {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: none;
+  background: #f59e0b;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.aplazos-entendido-btn:hover {
+  background: #fbbf24;
+}
+
 .kpi-visibility-btn {
   position: absolute;
   top: 8px;
@@ -828,7 +907,7 @@ body {
 
 .desaprobados-editor {
   position: absolute;
-  top: calc(100% + 8px);
+  top: 6px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
@@ -4573,8 +4652,8 @@ body {
 
 .friend-map-modal {
   width: 100%;
-  max-width: 1320px;
-  height: 90vh;
+  max-width: 1080px;
+  height: 80vh;
   display: flex;
   flex-direction: column;
   border-radius: 16px;
@@ -4775,6 +4854,21 @@ body {
   justify-content: center;
   padding-right: 8px;
   height: 100%;
+}
+
+.horarios-result-table .horarios-row-label {
+  display: table-cell;
+  vertical-align: middle;
+  text-align: center;
+  padding: 8px 10px;
+}
+
+.horarios-interactive-cell.pref-yellow {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.horarios-interactive-cell.pref-red {
+  background: rgba(239, 68, 68, 0.1);
 }
 
 .horarios-turno-name {
@@ -5378,4 +5472,61 @@ body {
 
 .light-mode .horarios-cond-warning {
   color: #0284c7;
+}
+
+/* Summer Walkthrough Toast */
+.summer-walkthrough-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  margin: 0 auto 18px auto;
+  max-width: 1120px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(16, 185, 129, 0.18));
+  border: 1px solid rgba(59, 130, 246, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  color: var(--text-primary, #f8fafc);
+}
+
+.summer-walkthrough-text {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.summer-walkthrough-btn {
+  flex-shrink: 0;
+  padding: 8px 18px;
+  border-radius: 10px;
+  border: none;
+  background: #3b82f6;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.summer-walkthrough-btn:hover {
+  background: #2563eb;
+  transform: translateY(-1px);
+}
+
+.walkthrough-highlight {
+  position: relative;
+  z-index: 20;
+  box-shadow: 0 0 0 3px #f59e0b, 0 0 18px rgba(245, 158, 11, 0.55) !important;
+  animation: walkthroughPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes walkthroughPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px #f59e0b, 0 0 14px rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 4px #fbbf24, 0 0 24px rgba(251, 191, 36, 0.75);
+  }
 }

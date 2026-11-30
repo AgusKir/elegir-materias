@@ -4,6 +4,8 @@ import React, { useEffect, useMemo } from "react";
 import SubjectGraphMap from "./SubjectGraphMap";
 import type { FriendView, SubjectStatus } from "../types";
 
+const EMPTY_SUBJECT_MAP: Record<number, never> = {};
+
 interface FriendMapModalProps {
   friend: FriendView | null;
   semester: number;
@@ -49,7 +51,7 @@ export default function FriendMapModal({
   return (
     <div className="friend-map-modal-backdrop" onClick={onClose}>
       <div
-        className="friend-map-modal glass-card"
+        className="friend-map-modal"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -98,10 +100,11 @@ export default function FriendMapModal({
           <SubjectGraphMap
             subjectStatuses={friendStatuses}
             subjectGrades={friendGrades}
-            recommendedMap={{}}
-            availableMap={{}}
+            recommendedMap={EMPTY_SUBJECT_MAP}
+            availableMap={EMPTY_SUBJECT_MAP}
             semester={semester}
             readOnly
+            initialZoom={0.8}
           />
         </div>
       </div>

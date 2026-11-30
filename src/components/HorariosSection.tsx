@@ -211,6 +211,8 @@ export default function HorariosSection({
     setSelectedIds(new Set());
   };
 
+  const resultsSectionRef = React.useRef<HTMLDivElement | null>(null);
+
   const handleCalculate = () => {
     const selectedInputs = unlockedSubjects
       .filter((s) => selectedIds.has(s.id) && !s.noOfertada)
@@ -230,6 +232,9 @@ export default function HorariosSection({
       initialVisible[g.subjectCount] = SOLUTIONS_PAGE_SIZE;
     });
     setVisibleCountByGroup(initialVisible);
+    setTimeout(() => {
+      resultsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
   };
 
   const handleCopySolution = async (solution: ScheduleSolution, key: string) => {
@@ -492,7 +497,7 @@ export default function HorariosSection({
 
       {/* 3. Solver Results */}
       {results !== null && (
-        <section className="horarios-results-container">
+        <section className="horarios-results-container" ref={resultsSectionRef}>
           <div className="horarios-results-header">
             <h3 className="horarios-title">3. Opciones de horario</h3>
             {results.length > 1 && (
@@ -580,52 +585,113 @@ export default function HorariosSection({
                       </tr>
                     </thead>
                     <tbody>
-                      {TURNOS.map((turno) => (
-                        <tr key={turno.index}>
-                          <td className="horarios-row-label">
-                            <span className="horarios-turno-name">{turno.label}</span>
-                          </td>
-                          {DAYS_SHORT.map((_, dayIdx) => {
-                            const isSatNight = dayIdx === 5 && turno.index === 2;
-                            const isActive =
-                              activeCell?.day === dayIdx && activeCell?.turno === turno.index;
-                            const entries = interactiveAssignments.filter((a) =>
-                              a.option.slots.some((s) => s.day === dayIdx && s.turno === turno.index)
-                            );
-                            return (
-                              <td
-                                key={`int-${dayIdx}-${turno.index}`}
-                                onClick={() => {
-                                  if (isSatNight) return;
-                                  setActiveCell(isActive ? null : { day: dayIdx, turno: turno.index });
-                                }}
-                                className={`horarios-result-cell horarios-interactive-cell ${isSatNight ? 'off' : ''
-                                  } ${isActive ? 'active-cell' : ''}`}
-                              >
-                                {entries.map((entry) => {
-                                  const slot = entry.option.slots.find(
-                                    (s) => s.day === dayIdx && s.turno === turno.index
+                      {TURNOS.map((turno) => {
+                        const hasMediodiaOption =
+                          turno.index === 0 &&
+                          (interactiveAssignments.some((a) => a.option.mediodiaDays.length > 0) ||
+                            results.some((r) =>
+                              r.solutions.some((s) =>
+                                s.assignments.some((a) => a.option.mediodiaDays.length > 0)
+                              )
+                            ));
+
+                        return (
+                          <React.Fragment key={turno.index}>
+                            <tr>
+                              <td className="horarios-row-label">
+                                <span className="horarios-turno-name">{turno.label}</span>
+                              </td>
+                              {DAYS_SHORT.map((_, dayIdx) => {
+                                const isSatNight = dayIdx === 5 && turno.index === 2;
+                                const isActive =
+                                  activeCell?.day === dayIdx && activeCell?.turno === turno.index;
+                                const cellPref = !isSatNight ? availability[dayIdx]?.[turno.index] : undefined;
+                                const prefClass =
+                                  cellPref === 'yellow'
+                                    ? 'pref-yellow'
+                                    : cellPref === 'gray'
+                                      ? 'pref-red'
+                                      : '';
+                                const entries = interactiveAssignments.filter((a) =>
+                                  a.option.slots.some((s) => s.day === dayIdx && s.turno === turno.index)
+                                );
+                                return (
+                                  <td
+                                    key={`int-${dayIdx}-${turno.index}`}
+                                    onClick={() => {
+                                      if (isSatNight) return;
+                                      setActiveCell(isActive ? null : { day: dayIdx, turno: turno.index });
+                                    }}
+                                    className={`horarios-result-cell horarios-interactive-cell ${prefClass} ${isSatNight ? 'off' : ''
+                                      } ${isActive ? 'active-cell' : ''}`}
+                                  >
+                                    {entries.map((entry) => {
+                                      const slot = entry.option.slots.find(
+                                        (s) => s.day === dayIdx && s.turno === turno.index
+                                      );
+                                      return (
+                                        <div
+                                          key={entry.subjectId}
+                                          className={`horarios-placed-subject ${slot?.isYellow ? 'yellow-tile' : 'green-tile'
+                                            }`}
+                                        >
+                                          <span className="horarios-placed-name">
+                                            {entry.subjectNombre}
+                                          </span>
+                                          <span className="horarios-placed-meta">
+                                            Com. {entry.option.codes.join(' / ')}
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                            {hasMediodiaOption && (
+                              <tr key="mediodia-row">
+                                <td className="horarios-row-label">
+                                  <span className="horarios-turno-name">12 a 14</span>
+                                </td>
+                                {DAYS_SHORT.map((_, dayIdx) => {
+                                  const isActive =
+                                    activeCell?.day === dayIdx && activeCell?.turno === -1;
+                                  const entries = interactiveAssignments.filter((a) =>
+                                    a.option.mediodiaDays.some((m) => m.day === dayIdx)
                                   );
                                   return (
-                                    <div
-                                      key={entry.subjectId}
-                                      className={`horarios-placed-subject ${slot?.isYellow ? 'yellow-tile' : 'green-tile'
-                                        }`}
+                                    <td
+                                      key={`int-${dayIdx}-mediodia`}
+                                      onClick={() =>
+                                        setActiveCell(isActive ? null : { day: dayIdx, turno: -1 })
+                                      }
+                                      className={`horarios-result-cell horarios-interactive-cell ${isActive ? 'active-cell' : ''}`}
                                     >
-                                      <span className="horarios-placed-name">
-                                        {entry.subjectNombre}
-                                      </span>
-                                      <span className="horarios-placed-meta">
-                                        Com. {entry.option.codes.join(' / ')}
-                                      </span>
-                                    </div>
+                                      {entries.map((entry) => {
+                                        const mSlot = entry.option.mediodiaDays.find((m) => m.day === dayIdx);
+                                        return (
+                                          <div
+                                            key={entry.subjectId}
+                                            className={`horarios-placed-subject ${mSlot?.isYellow ? 'yellow-tile' : 'green-tile'
+                                              }`}
+                                          >
+                                            <span className="horarios-placed-name">
+                                              {entry.subjectNombre}
+                                            </span>
+                                            <span className="horarios-placed-meta">
+                                              Com. {entry.option.codes.join(' / ')}
+                                            </span>
+                                          </div>
+                                        );
+                                      })}
+                                    </td>
                                   );
                                 })}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -635,7 +701,7 @@ export default function HorariosSection({
                     <div className="horarios-cell-picker-header">
                       <span>
                         Materias disponibles para {DAYS[activeCell.day]}{' '}
-                        {TURNOS[activeCell.turno].label}
+                        {activeCell.turno === -1 ? '12 a 14' : TURNOS[activeCell.turno].label}
                       </span>
                       <button
                         type="button"
@@ -647,7 +713,15 @@ export default function HorariosSection({
                     </div>
                     <div className="horarios-cell-picker-list">
                       {(() => {
-                        const cellMask = 1 << (activeCell.day * 3 + activeCell.turno);
+                        const isMediodia = activeCell.turno === -1;
+                        const cellMask = isMediodia
+                          ? 1 << activeCell.day
+                          : 1 << (activeCell.day * 3 + activeCell.turno);
+                        const allGreenAvail: AvailabilityGrid = Array.from({ length: 6 }, () => [
+                          'green',
+                          'green',
+                          'green',
+                        ]);
                         const candidates: {
                           subjectId: number;
                           subjectNombre: string;
@@ -660,15 +734,22 @@ export default function HorariosSection({
                           .forEach((s) => {
                             const opts = buildOptionsForSubject(
                               { id: s.id, nombre: s.nombre, comisiones: s.comisiones },
-                              availability
+                              allGreenAvail
                             );
-                            const matchingOpt = opts.find((o) => (o.slotMask & cellMask) !== 0);
+                            const matchingOpt = opts.find((o) =>
+                              isMediodia
+                                ? (o.mediodiaMask & cellMask) !== 0
+                                : (o.slotMask & cellMask) !== 0
+                            );
                             if (matchingOpt) {
                               const currentForSubj = interactiveAssignments.find(
                                 (a) => a.subjectId === s.id
                               );
                               const isInCell = Boolean(
-                                currentForSubj && (currentForSubj.option.slotMask & cellMask) !== 0
+                                currentForSubj &&
+                                  (isMediodia
+                                    ? (currentForSubj.option.mediodiaMask & cellMask) !== 0
+                                    : (currentForSubj.option.slotMask & cellMask) !== 0)
                               );
                               candidates.push({
                                 subjectId: s.id,
@@ -866,61 +947,84 @@ export default function HorariosSection({
                                   </thead>
                                   <tbody>
                                     {TURNOS.map((turno) => (
-                                      <tr key={turno.index}>
-                                        <td className="horarios-row-label">
-                                          <span className="horarios-turno-name">{turno.label}</span>
-                                        </td>
-                                        {DAYS_SHORT.map((_, dayIdx) => {
-                                          const isSatNight = dayIdx === 5 && turno.index === 2;
-                                          const entries = gridCells[`${dayIdx}-${turno.index}`] ?? [];
-                                          return (
-                                            <td
-                                              key={`${dayIdx}-${turno.index}`}
-                                              className={`horarios-result-cell ${isSatNight ? 'off' : ''
-                                                }`}
-                                            >
-                                              {entries.map((entry) => (
-                                                <div
-                                                  key={entry.subjectId}
-                                                  className={`horarios-placed-subject ${entry.isYellow ? 'yellow-tile' : 'green-tile'
-                                                    }`}
-                                                >
-                                                  <span className="horarios-placed-name">
-                                                    {entry.subjectNombre}
-                                                  </span>
-                                                  <span className="horarios-placed-meta">
-                                                    Com. {entry.codes.join(' / ')}
-                                                  </span>
-                                                </div>
-                                              ))}
+                                      <React.Fragment key={turno.index}>
+                                        <tr>
+                                          <td className="horarios-row-label">
+                                            <span className="horarios-turno-name">{turno.label}</span>
+                                          </td>
+                                          {DAYS_SHORT.map((_, dayIdx) => {
+                                            const isSatNight = dayIdx === 5 && turno.index === 2;
+                                            const entries = gridCells[`${dayIdx}-${turno.index}`] ?? [];
+                                            return (
+                                              <td
+                                                key={`${dayIdx}-${turno.index}`}
+                                                className={`horarios-result-cell ${isSatNight ? 'off' : ''
+                                                  }`}
+                                              >
+                                                {entries.map((entry) => (
+                                                  <div
+                                                    key={entry.subjectId}
+                                                    className={`horarios-placed-subject ${entry.isYellow ? 'yellow-tile' : 'green-tile'
+                                                      }`}
+                                                  >
+                                                    <span className="horarios-placed-name">
+                                                      {entry.subjectNombre}
+                                                    </span>
+                                                    <span className="horarios-placed-meta">
+                                                      Com. {entry.codes.join(' / ')}
+                                                    </span>
+                                                  </div>
+                                                ))}
+                                              </td>
+                                            );
+                                          })}
+                                        </tr>
+                                        {turno.index === 0 && mediodiaItems.length > 0 && (
+                                          <tr key="sol-mediodia">
+                                            <td className="horarios-row-label">
+                                              <span className="horarios-turno-name">12 a 14</span>
                                             </td>
-                                          );
-                                        })}
-                                      </tr>
+                                            {DAYS_SHORT.map((_, dayIdx) => {
+                                              const entries = solution.assignments.filter((a) =>
+                                                a.option.mediodiaDays.some((m) => m.day === dayIdx)
+                                              );
+                                              return (
+                                                <td
+                                                  key={`${dayIdx}-mediodia`}
+                                                  className="horarios-result-cell"
+                                                >
+                                                  {entries.map((entry) => {
+                                                    const mSlot = entry.option.mediodiaDays.find(
+                                                      (m) => m.day === dayIdx
+                                                    );
+                                                    return (
+                                                      <div
+                                                        key={entry.subjectId}
+                                                        className={`horarios-placed-subject ${mSlot?.isYellow ? 'yellow-tile' : 'green-tile'
+                                                          }`}
+                                                      >
+                                                        <span className="horarios-placed-name">
+                                                          {entry.subjectNombre}
+                                                        </span>
+                                                        <span className="horarios-placed-meta">
+                                                          Com. {entry.option.codes.join(' / ')}
+                                                        </span>
+                                                      </div>
+                                                    );
+                                                  })}
+                                                </td>
+                                              );
+                                            })}
+                                          </tr>
+                                        )}
+                                      </React.Fragment>
                                     ))}
                                   </tbody>
                                 </table>
                               </div>
 
-                              {(mediodiaItems.length > 0 || asyncItems.length > 0) && (
+                              {asyncItems.length > 0 && (
                                 <div className="horarios-extra-rows">
-                                  {mediodiaItems.length > 0 && (
-                                    <div className="horarios-extra-row">
-                                      <span className="horarios-extra-label">Mediodía (12 a 14):</span>
-                                      <div className="horarios-extra-chips">
-                                        {mediodiaItems.map((m) => (
-                                          <span
-                                            key={m.subjectId}
-                                            className={`horarios-placed-subject inline ${m.isYellow ? 'yellow-tile' : 'green-tile'
-                                              }`}
-                                          >
-                                            <strong>{m.subjectNombre}</strong> ({m.label} · Com.{' '}
-                                            {m.codes.join(' / ')})
-                                          </span>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  )}
                                   {asyncItems.length > 0 && (
                                     <div className="horarios-extra-row">
                                       <span className="horarios-extra-label">Asincrónica:</span>

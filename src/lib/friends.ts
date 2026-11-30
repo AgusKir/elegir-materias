@@ -396,13 +396,36 @@ export function subscribeToFriendSnapshot(
   onUpdate: (snapshot: FriendSnapshot | null) => void
 ): Unsubscribe {
   if (!db) return () => {};
-  return onSnapshot(
-    doc(db, "friendSnapshots", friendUid),
-    (snap) => {
-      onUpdate(snap.exists() ? (snap.data() as FriendSnapshot) : null);
-    },
-    (err) => {
-      console.error("Friend snapshot subscription error:", err);
-    }
-  );
+  let unsub: Unsubscribe = () => {};
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let cancelled = false;
+  let attempts = 0;
+
+  const attach = () => {
+    if (cancelled || !db) return;
+    unsub = onSnapshot(
+      doc(db, "friendSnapshots", friendUid),
+      (snap) => {
+        attempts = 0;
+        onUpdate(snap.exists() ? (snap.data() as FriendSnapshot) : null);
+      },
+      (err: unknown) => {
+        const code = (err as { code?: string } | null)?.code;
+        if (code === "permission-denied" && !cancelled && attempts < 5) {
+          attempts += 1;
+          retryTimer = setTimeout(attach, 600 * attempts);
+          return;
+        }
+        console.error("Friend snapshot subscription error:", err);
+      }
+    );
+  };
+
+  attach();
+
+  return () => {
+    cancelled = true;
+    if (retryTimer) clearTimeout(retryTimer);
+    unsub();
+  };
 }

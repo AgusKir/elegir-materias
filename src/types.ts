@@ -26,6 +26,9 @@ export interface ParsedResultItem {
   conditionalMessage?: string;
 }
 
+export type PageTheme = "dark" | "light" | "pink" | "black-red" | "green" | "lavender";
+export type MateriaPalette = "default" | "pink" | "black-red" | "green" | "lavender";
+
 export interface SaveState {
   slotId: number; // 1, 2, or 3
   timestamp: number;
@@ -49,7 +52,8 @@ export interface UserActiveState {
   numSubjects: number | null;
   semester: number;
   intermediatePriority: boolean;
-  colorMode?: "dark" | "light";
+  colorMode?: PageTheme;
+  materiaPalette?: MateriaPalette;
   colorBlindMode?: "none" | "protanopia" | "deuteranopia";
   collapsedYears?: Record<string, boolean>;
 }
@@ -65,7 +69,8 @@ export interface UserCloudData {
     numSubjects: number | null;
     semester: number;
     intermediatePriority: boolean;
-    colorMode?: "dark" | "light";
+    colorMode?: PageTheme;
+    materiaPalette?: MateriaPalette;
     colorBlindMode?: "none" | "protanopia" | "deuteranopia";
     collapsedYears?: Record<string, boolean>;
   };

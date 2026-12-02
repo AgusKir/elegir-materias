@@ -2376,7 +2376,8 @@ body {
   border-color: rgba(239, 68, 68, 0.4) !important;
 }
 
-.light-mode .pastel-critical-card {
+.light-mode .pastel-critical-card,
+.theme-pink .pastel-critical-card {
   background: #fee2e2 !important;
   border-color: #fca5a5 !important;
 }
@@ -2386,7 +2387,8 @@ body {
   border-color: rgba(249, 115, 22, 0.4) !important;
 }
 
-.light-mode .pastel-orange-card {
+.light-mode .pastel-orange-card,
+.theme-pink .pastel-orange-card {
   background: #ffedd5 !important;
   border-color: #fdba74 !important;
 }
@@ -2396,7 +2398,8 @@ body {
   border-color: rgba(234, 179, 8, 0.4) !important;
 }
 
-.light-mode .pastel-yellow-card {
+.light-mode .pastel-yellow-card,
+.theme-pink .pastel-yellow-card {
   background: #fef9c3 !important;
   border-color: #fde047 !important;
 }
@@ -2406,7 +2409,8 @@ body {
   border-color: rgba(34, 197, 94, 0.4) !important;
 }
 
-.light-mode .pastel-green-light-card {
+.light-mode .pastel-green-light-card,
+.theme-pink .pastel-green-light-card {
   background: #dcfce7 !important;
   border-color: #86efac !important;
 }
@@ -2416,7 +2420,8 @@ body {
   border-color: rgba(16, 185, 129, 0.4) !important;
 }
 
-.light-mode .pastel-green-dark-card {
+.light-mode .pastel-green-dark-card,
+.theme-pink .pastel-green-dark-card {
   background: #d1fae5 !important;
   border-color: #6ee7b7 !important;
 }
@@ -2426,7 +2431,8 @@ body {
   border-color: rgba(59, 130, 246, 0.4) !important;
 }
 
-.light-mode .pastel-blue-card {
+.light-mode .pastel-blue-card,
+.theme-pink .pastel-blue-card {
   background: #dbeafe !important;
   border-color: #93c5fd !important;
 }
@@ -2442,7 +2448,8 @@ body {
   border: 1px solid rgba(239, 68, 68, 0.5);
 }
 
-.light-mode .pastel-badge-critical {
+.light-mode .pastel-badge-critical,
+.theme-pink .pastel-badge-critical {
   background: #fecaca;
   color: #b91c1c;
   border-color: #f87171;
@@ -2454,7 +2461,8 @@ body {
   border: 1px solid rgba(249, 115, 22, 0.5);
 }
 
-.light-mode .pastel-badge-orange {
+.light-mode .pastel-badge-orange,
+.theme-pink .pastel-badge-orange {
   background: #fed7aa;
   color: #c2410c;
   border-color: #fb923c;
@@ -2466,7 +2474,8 @@ body {
   border: 1px solid rgba(234, 179, 8, 0.5);
 }
 
-.light-mode .pastel-badge-yellow {
+.light-mode .pastel-badge-yellow,
+.theme-pink .pastel-badge-yellow {
   background: #fef08a;
   color: #a16207;
   border-color: #facc15;
@@ -2478,7 +2487,8 @@ body {
   border: 1px solid rgba(34, 197, 94, 0.5);
 }
 
-.light-mode .pastel-badge-green-light {
+.light-mode .pastel-badge-green-light,
+.theme-pink .pastel-badge-green-light {
   background: #bbf7d0;
   color: #15803d;
   border-color: #4ade80;
@@ -2490,7 +2500,8 @@ body {
   border: 1px solid rgba(16, 185, 129, 0.5);
 }
 
-.light-mode .pastel-badge-green-dark {
+.light-mode .pastel-badge-green-dark,
+.theme-pink .pastel-badge-green-dark {
   background: #a7f3d0;
   color: #047857;
   border-color: #34d399;
@@ -2502,7 +2513,8 @@ body {
   border: 1px solid rgba(59, 130, 246, 0.5);
 }
 
-.light-mode .pastel-badge-blue {
+.light-mode .pastel-badge-blue,
+.theme-pink .pastel-badge-blue {
   background: #bfdbfe;
   color: #1d4ed8;
   border-color: #60a5fa;
@@ -2514,7 +2526,8 @@ body {
   border: 1px solid rgba(234, 179, 8, 0.5);
 }
 
-.light-mode .pastel-badge-info {
+.light-mode .pastel-badge-info,
+.theme-pink .pastel-badge-info {
   background: #fef08a;
   color: #a16207;
   border-color: #facc15;
@@ -3058,7 +3071,8 @@ body {
   border-color: var(--border-color);
 }
 
-.light-mode .fill-state-No-cursada {
+.light-mode .fill-state-No-cursada,
+.theme-pink .fill-state-No-cursada {
   background: #ffffff;
   color: #0f172a;
   border-color: rgba(0, 0, 0, 0.12);
@@ -4247,7 +4261,7 @@ body {
 .privacy-checkbox {
   width: 18px;
   height: 18px;
-  accent-color: #6366f1;
+  accent-color: var(--btn-primary-bg);
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -5024,7 +5038,7 @@ body {
 .horarios-checkbox {
   width: 17px;
   height: 17px;
-  accent-color: #3b82f6;
+  accent-color: var(--btn-primary-bg);
   cursor: pointer;
 }
 
@@ -5529,4 +5543,376 @@ body {
   50% {
     box-shadow: 0 0 0 4px #fbbf24, 0 0 24px rgba(251, 191, 36, 0.75);
   }
+}
+
+
+/* =========================================================
+   EXTENDED PAGE THEMES
+   ========================================================= */
+
+/* Pink Aesthetic Theme (Light-based, soft blush & plum text) */
+body.theme-pink {
+  --bg-app: #fdf2f8;
+  --bg-gradient: linear-gradient(180deg, #fdf2f8 0%, #fce7f3 100%);
+  --bg-card: rgba(255, 255, 255, 0.85);
+  --bg-card-hover: rgba(255, 255, 255, 0.96);
+  --border-color: rgba(219, 39, 119, 0.16);
+  --border-color-focus: rgba(219, 39, 119, 0.5);
+  --text-primary: #3b0d26;
+  --text-secondary: #6b2d4d;
+  --text-muted: #9d5b7c;
+
+  --bg-stat-item: rgba(219, 39, 119, 0.05);
+  --border-stat-item: rgba(219, 39, 119, 0.12);
+
+  --btn-primary-bg: #db2777;
+  --btn-primary-hover: #be185d;
+  --btn-primary-text: #ffffff;
+
+  --status-aprobada-text: #065f46;
+  --status-final-text: #92400e;
+  --status-final-ignorar-text: #9a3412;
+  --status-no-cursar-text: #3730a3;
+  --status-no-cursada-text: #7c4d66;
+  --status-no-cursada-border: rgba(219, 39, 119, 0.16);
+}
+
+/* Black & Red Theme (Dark-based, obsidian & crimson) */
+body.theme-black-red {
+  --bg-app: #09090b;
+  --bg-gradient: radial-gradient(ellipse at bottom, #1c0a0e 0%, #050507 100%);
+  --bg-card: rgba(24, 24, 27, 0.82);
+  --bg-card-hover: rgba(34, 28, 32, 0.92);
+  --border-color: rgba(225, 29, 72, 0.22);
+  --border-color-focus: rgba(225, 29, 72, 0.6);
+  --text-primary: #fafafa;
+  --text-secondary: #e4e4e7;
+  --text-muted: #a1a1aa;
+
+  --bg-stat-item: rgba(225, 29, 72, 0.08);
+  --border-stat-item: rgba(225, 29, 72, 0.18);
+
+  --btn-primary-bg: #e11d48;
+  --btn-primary-hover: #be123c;
+  --btn-primary-text: #ffffff;
+}
+
+/* Green Theme (Dark-based, deep forest & emerald) */
+body.theme-green {
+  --bg-app: #06130e;
+  --bg-gradient: radial-gradient(ellipse at bottom, #0b261c 0%, #030a07 100%);
+  --bg-card: rgba(14, 38, 28, 0.78);
+  --bg-card-hover: rgba(18, 48, 35, 0.9);
+  --border-color: rgba(52, 211, 153, 0.18);
+  --border-color-focus: rgba(16, 185, 129, 0.55);
+  --text-primary: #ecfdf5;
+  --text-secondary: #bbf7d0;
+  --text-muted: #6ee7b7;
+
+  --bg-stat-item: rgba(16, 185, 129, 0.08);
+  --border-stat-item: rgba(52, 211, 153, 0.18);
+
+  --btn-primary-bg: #059669;
+  --btn-primary-hover: #047857;
+  --btn-primary-text: #ffffff;
+}
+
+/* Lavender / Twilight Theme (Dark-based, deep indigo & soft violet) */
+body.theme-lavender {
+  --bg-app: #110f1f;
+  --bg-gradient: radial-gradient(ellipse at bottom, #1e193b 0%, #090814 100%);
+  --bg-card: rgba(30, 27, 54, 0.78);
+  --bg-card-hover: rgba(38, 34, 68, 0.9);
+  --border-color: rgba(167, 139, 250, 0.2);
+  --border-color-focus: rgba(139, 92, 246, 0.55);
+  --text-primary: #f5f3ff;
+  --text-secondary: #ddd6fe;
+  --text-muted: #a78bfa;
+
+  --bg-stat-item: rgba(139, 92, 246, 0.09);
+  --border-stat-item: rgba(167, 139, 250, 0.2);
+
+  --btn-primary-bg: #7c3aed;
+  --btn-primary-hover: #6d28d9;
+  --btn-primary-text: #ffffff;
+}
+
+/* =========================================================
+   MATERIA PALETTES (Independent from Page Theme)
+   ========================================================= */
+
+/* Pink Materia Palette */
+body.palette-pink {
+  --status-aprobada-bg: rgba(236, 72, 153, 0.14);
+  --status-aprobada-border: rgba(236, 72, 153, 0.45);
+  --status-aprobada-text: #f472b6;
+  --status-aprobada-btn: #ec4899;
+
+  --status-final-bg: rgba(251, 113, 133, 0.14);
+  --status-final-border: rgba(251, 113, 133, 0.45);
+  --status-final-text: #fda4af;
+  --status-final-btn: #fb7185;
+
+  --status-final-ignorar-bg: rgba(244, 63, 94, 0.14);
+  --status-final-ignorar-border: rgba(244, 63, 94, 0.45);
+  --status-final-ignorar-text: #fb7185;
+  --status-final-ignorar-btn: #f43f5e;
+
+  --status-no-cursar-bg: rgba(192, 132, 252, 0.14);
+  --status-no-cursar-border: rgba(192, 132, 252, 0.45);
+  --status-no-cursar-text: #d8b4fe;
+  --status-no-cursar-btn: #a855f7;
+}
+
+/* Black & Red Materia Palette */
+body.palette-black-red {
+  --status-aprobada-bg: rgba(225, 29, 72, 0.16);
+  --status-aprobada-border: rgba(225, 29, 72, 0.5);
+  --status-aprobada-text: #fb7185;
+  --status-aprobada-btn: #e11d48;
+
+  --status-final-bg: rgba(245, 158, 11, 0.14);
+  --status-final-border: rgba(245, 158, 11, 0.45);
+  --status-final-text: #fcd34d;
+  --status-final-btn: #d97706;
+
+  --status-final-ignorar-bg: rgba(239, 68, 68, 0.14);
+  --status-final-ignorar-border: rgba(239, 68, 68, 0.45);
+  --status-final-ignorar-text: #fca5a5;
+  --status-final-ignorar-btn: #dc2626;
+
+  --status-no-cursar-bg: rgba(113, 113, 122, 0.18);
+  --status-no-cursar-border: rgba(161, 161, 170, 0.4);
+  --status-no-cursar-text: #d4d4d8;
+  --status-no-cursar-btn: #52525b;
+}
+
+/* Green Materia Palette */
+body.palette-green {
+  --status-aprobada-bg: rgba(16, 185, 129, 0.16);
+  --status-aprobada-border: rgba(16, 185, 129, 0.5);
+  --status-aprobada-text: #34d399;
+  --status-aprobada-btn: #10b981;
+
+  --status-final-bg: rgba(132, 204, 22, 0.15);
+  --status-final-border: rgba(132, 204, 22, 0.45);
+  --status-final-text: #bef264;
+  --status-final-btn: #84cc16;
+
+  --status-final-ignorar-bg: rgba(20, 184, 166, 0.15);
+  --status-final-ignorar-border: rgba(20, 184, 166, 0.45);
+  --status-final-ignorar-text: #5eead4;
+  --status-final-ignorar-btn: #14b8a6;
+
+  --status-no-cursar-bg: rgba(6, 182, 212, 0.14);
+  --status-no-cursar-border: rgba(6, 182, 212, 0.4);
+  --status-no-cursar-text: #67e8f9;
+  --status-no-cursar-btn: #06b6d4;
+}
+
+/* Lavender Materia Palette */
+body.palette-lavender {
+  --status-aprobada-bg: rgba(139, 92, 246, 0.16);
+  --status-aprobada-border: rgba(139, 92, 246, 0.5);
+  --status-aprobada-text: #c4b5fd;
+  --status-aprobada-btn: #8b5cf6;
+
+  --status-final-bg: rgba(192, 132, 252, 0.15);
+  --status-final-border: rgba(192, 132, 252, 0.45);
+  --status-final-text: #e9d5ff;
+  --status-final-btn: #a855f7;
+
+  --status-final-ignorar-bg: rgba(217, 70, 239, 0.14);
+  --status-final-ignorar-border: rgba(217, 70, 239, 0.42);
+  --status-final-ignorar-text: #f5d0fe;
+  --status-final-ignorar-btn: #d946ef;
+
+  --status-no-cursar-bg: rgba(99, 102, 241, 0.15);
+  --status-no-cursar-border: rgba(99, 102, 241, 0.45);
+  --status-no-cursar-text: #a5b4fc;
+  --status-no-cursar-btn: #6366f1;
+}
+
+/* Ensure readable status text when a dark palette is paired with a light page theme */
+body.light-mode.palette-pink,
+body.theme-pink.palette-pink {
+  --status-aprobada-text: #9d174d;
+  --status-final-text: #9f1239;
+  --status-final-ignorar-text: #be123c;
+  --status-no-cursar-text: #6b21a8;
+}
+
+body.light-mode.palette-black-red,
+body.theme-pink.palette-black-red {
+  --status-aprobada-text: #9f1239;
+  --status-final-text: #92400e;
+  --status-final-ignorar-text: #991b1b;
+  --status-no-cursar-text: #3f3f46;
+}
+
+body.light-mode.palette-green,
+body.theme-pink.palette-green {
+  --status-aprobada-text: #065f46;
+  --status-final-text: #3f6212;
+  --status-final-ignorar-text: #115e59;
+  --status-no-cursar-text: #155e75;
+}
+
+body.light-mode.palette-lavender,
+body.theme-pink.palette-lavender {
+  --status-aprobada-text: #5b21b6;
+  --status-final-text: #6b21a8;
+  --status-final-ignorar-text: #86198f;
+  --status-no-cursar-text: #3730a3;
+}
+
+/* =========================================================
+   THEMES DROPDOWN UI
+   ========================================================= */
+.theme-dropdown {
+  width: 280px !important;
+  padding: 14px !important;
+}
+
+.theme-dropdown .accessibility-dropdown-title {
+  font-size: 0.82rem !important;
+  line-height: 1.2 !important;
+}
+
+/* Map (.fill-state-*) support for custom Materia Palettes */
+body.palette-pink .fill-state-Aprobada,
+body.palette-black-red .fill-state-Aprobada,
+body.palette-green .fill-state-Aprobada,
+body.palette-lavender .fill-state-Aprobada {
+  background: var(--status-aprobada-btn) !important;
+  border-color: var(--status-aprobada-border) !important;
+  color: #ffffff !important;
+}
+
+body.palette-pink .fill-state-Final,
+body.palette-black-red .fill-state-Final,
+body.palette-green .fill-state-Final,
+body.palette-lavender .fill-state-Final {
+  background: var(--status-final-btn) !important;
+  border-color: var(--status-final-border) !important;
+  color: #ffffff !important;
+}
+
+body.palette-pink .fill-state-Final-ignorar,
+body.palette-black-red .fill-state-Final-ignorar,
+body.palette-green .fill-state-Final-ignorar,
+body.palette-lavender .fill-state-Final-ignorar {
+  background: var(--status-final-ignorar-btn) !important;
+  border-color: var(--status-final-ignorar-border) !important;
+  color: #ffffff !important;
+}
+
+body.palette-pink .fill-state-No-cursar,
+body.palette-black-red .fill-state-No-cursar,
+body.palette-green .fill-state-No-cursar,
+body.palette-lavender .fill-state-No-cursar {
+  background: var(--status-no-cursar-btn) !important;
+  border-color: var(--status-no-cursar-border) !important;
+  color: #ffffff !important;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.theme-chip-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-stat-item);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  text-align: left;
+}
+
+.theme-chip-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-color-focus);
+}
+
+.theme-chip-btn.active {
+  border-color: var(--btn-primary-bg);
+  background: rgba(59, 130, 246, 0.14);
+  font-weight: 600;
+}
+
+.theme-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.active-theme-btn {
+  color: var(--btn-primary-bg) !important;
+  border-color: var(--btn-primary-bg) !important;
+}
+
+
+/* =========================================================
+   THEME POLISH & FIXES
+   ========================================================= */
+
+/* Global checkbox accent */
+input[type="checkbox"] {
+  accent-color: var(--btn-primary-bg);
+}
+
+/* Search input in Pink (light-based) theme */
+body.theme-pink .search-input,
+body.theme-pink .horarios-search-input {
+  background: #ffffff;
+  border: 1px solid rgba(219, 39, 119, 0.22);
+  color: #3b0d26;
+}
+
+/* Main title gradient per Page Theme */
+body.theme-pink .main-title {
+  background: linear-gradient(135deg, #f472b6 0%, #db2777 50%, #9d174d 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.theme-black-red .main-title {
+  background: linear-gradient(135deg, #fb7185 0%, #e11d48 50%, #9f1239 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.theme-green .main-title {
+  background: linear-gradient(135deg, #6ee7b7 0%, #10b981 50%, #047857 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.theme-lavender .main-title {
+  background: linear-gradient(135deg, #ddd6fe 0%, #a78bfa 50%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Aplazos notice popover text readability across all themes */
+.aplazos-notice-popover {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+}
+
+.aplazos-notice-popover p {
+  color: var(--text-primary);
 }

@@ -16,6 +16,8 @@ import {
   FriendshipDoc,
   FriendSnapshot,
   FriendView,
+  PageTheme,
+  MateriaPalette,
 } from "../types";
 
 import {
@@ -184,7 +186,10 @@ export default function Page() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("calculadora");
 
   // Core configuration states
-  const [colorMode, setColorMode] = useState<"dark" | "light">("dark");
+  const [colorMode, setColorMode] = useState<PageTheme>("dark");
+  const [materiaPalette, setMateriaPalette] = useState<MateriaPalette>("default");
+  const [showThemeMenu, setShowThemeMenu] = useState<boolean>(false);
+  const themeMenuRef = useRef<HTMLDivElement>(null);
   const [numSubjects, setNumSubjects] = useState<number | null>(null);
   const [numSubjectsError, setNumSubjectsError] = useState<boolean>(false);
   const [semester, setSemester] = useState<number>(1);
@@ -311,10 +316,16 @@ export default function Page() {
   // 1. Initial State Loading on Mount
   useEffect(() => {
     // Determine Color Mode
-    const savedColor = localStorage.getItem("colorMode") as "dark" | "light" | null;
-    const initialColor = savedColor || "dark";
+    const savedColor = localStorage.getItem("colorMode") as PageTheme | null;
+    const initialColor: PageTheme = savedColor || "dark";
     setColorMode(initialColor);
     applyColorMode(initialColor);
+
+    // Determine Materia Palette
+    const savedPalette = localStorage.getItem("materiaPalette") as MateriaPalette | null;
+    const initialPalette: MateriaPalette = savedPalette || "default";
+    setMateriaPalette(initialPalette);
+    applyMateriaPalette(initialPalette);
 
     // Config options
     const savedNum = localStorage.getItem("numSubjects");
@@ -929,20 +940,23 @@ export default function Page() {
     }
   };
 
-  // Close accessibility dropdown on outside click
+  // Close accessibility & theme dropdowns on outside click
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (accessibilityMenuRef.current && !accessibilityMenuRef.current.contains(e.target as Node)) {
         setShowAccessibilityMenu(false);
       }
+      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
+        setShowThemeMenu(false);
+      }
     };
-    if (showAccessibilityMenu) {
+    if (showAccessibilityMenu || showThemeMenu) {
       document.addEventListener("mousedown", handleOutsideClick);
     }
     return () => {
       document.removeEventListener("mousedown", handleOutsideClick);
     };
-  }, [showAccessibilityMenu]);
+  }, [showAccessibilityMenu, showThemeMenu]);
 
   // Apply colorblind mode class to document body
   const applyColorBlindMode = (mode: "none" | "protanopia" | "deuteranopia") => {
@@ -957,11 +971,16 @@ export default function Page() {
     }
   };
 
-  // Toggle or select Colorblind Mode
+  // Toggle or select Colorblind Mode (mutually exclusive with custom Materia Palette)
   const handleColorBlindModeChange = (mode: "none" | "protanopia" | "deuteranopia") => {
     setColorBlindMode(mode);
     localStorage.setItem("colorBlindMode", mode);
     applyColorBlindMode(mode);
+    if (mode !== "none" && materiaPalette !== "default") {
+      setMateriaPalette("default");
+      localStorage.setItem("materiaPalette", "default");
+      applyMateriaPalette("default");
+    }
     setShowAccessibilityMenu(false);
     const label = mode === "protanopia" ? "Protanopía" : mode === "deuteranopia" ? "Deuteranopía" : "Estándar";
     showToast(`Modo de accesibilidad: ${label}`);
@@ -976,23 +995,77 @@ export default function Page() {
     });
   };
 
-  // Helper to apply classes to document body
-  const applyColorMode = (mode: "dark" | "light") => {
+  // Helper to apply page theme classes to document body
+  const applyColorMode = (mode: PageTheme) => {
     if (typeof document !== "undefined") {
       const body = document.body;
+      body.classList.remove("dark-mode", "light-mode", "theme-pink", "theme-black-red", "theme-green", "theme-lavender");
       if (mode === "light") {
-        body.classList.remove("dark-mode");
         body.classList.add("light-mode");
+      } else if (mode === "pink") {
+        body.classList.add("theme-pink");
+      } else if (mode === "black-red") {
+        body.classList.add("dark-mode", "theme-black-red");
+      } else if (mode === "green") {
+        body.classList.add("dark-mode", "theme-green");
+      } else if (mode === "lavender") {
+        body.classList.add("dark-mode", "theme-lavender");
       } else {
-        body.classList.remove("light-mode");
         body.classList.add("dark-mode");
       }
     }
   };
 
-  // Toggle color theme
+  // Helper to apply materia palette classes to document body
+  const applyMateriaPalette = (palette: MateriaPalette) => {
+    if (typeof document !== "undefined") {
+      const body = document.body;
+      body.classList.remove("palette-pink", "palette-black-red", "palette-green", "palette-lavender");
+      if (palette !== "default") {
+        body.classList.add(`palette-${palette}`);
+      }
+    }
+  };
+
+  // Select Page Theme
+  const handlePageThemeChange = (theme: PageTheme) => {
+    setColorMode(theme);
+    localStorage.setItem("colorMode", theme);
+    applyColorMode(theme);
+    const labels: Record<PageTheme, string> = {
+      dark: "Oscuro",
+      light: "Claro",
+      pink: "Rosa",
+      "black-red": "Negro y Rojo",
+      green: "Verde",
+      lavender: "Lavanda",
+    };
+    showToast(`Tema de página: ${labels[theme]}`);
+  };
+
+  // Select Materia Palette (mutually exclusive with Colorblind Mode)
+  const handleMateriaPaletteChange = (palette: MateriaPalette) => {
+    setMateriaPalette(palette);
+    localStorage.setItem("materiaPalette", palette);
+    applyMateriaPalette(palette);
+    if (palette !== "default" && colorBlindMode !== "none") {
+      setColorBlindMode("none");
+      localStorage.setItem("colorBlindMode", "none");
+      applyColorBlindMode("none");
+    }
+    const labels: Record<MateriaPalette, string> = {
+      default: "Estándar",
+      pink: "Rosa",
+      "black-red": "Negro y Rojo",
+      green: "Verde",
+      lavender: "Lavanda",
+    };
+    showToast(`Paleta de materias: ${labels[palette]}`);
+  };
+
+  // Toggle color theme (quick light/dark switch)
   const handleToggleColorMode = () => {
-    const nextColor = colorMode === "dark" ? "light" : "dark";
+    const nextColor: PageTheme = colorMode === "light" || colorMode === "pink" ? "dark" : "light";
     setColorMode(nextColor);
     localStorage.setItem("colorMode", nextColor);
     applyColorMode(nextColor);
@@ -1018,7 +1091,7 @@ export default function Page() {
   // 2. Toast managers
   const showToast = (message: string, duration = 15000) => {
     const id = Date.now();
-    setToasts(prev => [...prev, { id, message, duration }]);
+    setToasts([{ id, message, duration }]);
     setTimeout(() => {
       removeToast(id);
     }, duration);
@@ -2168,6 +2241,85 @@ export default function Page() {
                     <span>Déficit de tonos verdes</span>
                   </div>
                 </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Themes Dropdown (Page Theme & Materia Palette) */}
+        <div className="accessibility-menu-container" ref={themeMenuRef}>
+          <button
+            type="button"
+            className="toggle-mode-btn"
+            onClick={() => setShowThemeMenu(prev => !prev)}
+            title="Temas y paletas de colores"
+            aria-label="Temas de página y paleta de materias"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+            </svg>
+          </button>
+
+          {showThemeMenu && (
+            <div className="accessibility-dropdown theme-dropdown glass-card">
+              <div className="accessibility-dropdown-title">
+                Tema de página
+              </div>
+              <div className="theme-grid">
+                {[
+                  { id: "dark" as PageTheme, label: "Oscuro", swatch: "linear-gradient(135deg, #0d1527, #2563eb)" },
+                  { id: "light" as PageTheme, label: "Claro", swatch: "linear-gradient(135deg, #f8fafc, #94a3b8)" },
+                  { id: "pink" as PageTheme, label: "Rosa", swatch: "linear-gradient(135deg, #fdf2f8, #ec4899)" },
+                  { id: "black-red" as PageTheme, label: "Negro y Rojo", swatch: "linear-gradient(135deg, #0b090a, #e11d48)" },
+                  { id: "green" as PageTheme, label: "Verde", swatch: "linear-gradient(135deg, #06130e, #10b981)" },
+                  { id: "lavender" as PageTheme, label: "Lavanda", swatch: "linear-gradient(135deg, #131122, #a78bfa)" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`theme-chip-btn ${colorMode === t.id ? "active" : ""}`}
+                    onClick={() => handlePageThemeChange(t.id)}
+                  >
+                    <span className="theme-swatch" style={{ background: t.swatch }} />
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="accessibility-dropdown-title" style={{ marginTop: "12px" }}>
+                Paleta de materias
+              </div>
+              <div className="theme-grid">
+                {[
+                  { id: "default" as MateriaPalette, label: "Estándar", swatch: "linear-gradient(135deg, #10b981, #f59e0b)" },
+                  { id: "pink" as MateriaPalette, label: "Rosa", swatch: "linear-gradient(135deg, #f472b6, #fb7185)" },
+                  { id: "black-red" as MateriaPalette, label: "Negro y Rojo", swatch: "linear-gradient(135deg, #ef4444, #991b1b)" },
+                  { id: "green" as MateriaPalette, label: "Verde", swatch: "linear-gradient(135deg, #34d399, #059669)" },
+                  { id: "lavender" as MateriaPalette, label: "Lavanda", swatch: "linear-gradient(135deg, #c084fc, #818cf8)" },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`theme-chip-btn ${materiaPalette === p.id ? "active" : ""}`}
+                    onClick={() => handleMateriaPaletteChange(p.id)}
+                  >
+                    <span className="theme-swatch" style={{ background: p.swatch }} />
+                    <span>{p.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
           )}

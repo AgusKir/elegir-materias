@@ -220,7 +220,7 @@ export default function Page() {
   }, []);
 
   useEffect(() => {
-    const ENABLE_SUMMER_WALKTHROUGH = false;
+    const ENABLE_SUMMER_WALKTHROUGH = true;
     if (!ENABLE_SUMMER_WALKTHROUGH) return;
     try {
       const seen = localStorage.getItem("elegir-materias:summer-walkthrough-seen") === "1";
@@ -284,7 +284,7 @@ export default function Page() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [user]);
   const [authLoading, setAuthLoading] = useState<boolean>(isFirebaseConfigured);
   const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "synced" | "error">("idle");
@@ -433,7 +433,8 @@ export default function Page() {
     const savedNum = localStorage.getItem("numSubjects");
     const savedSem = localStorage.getItem("semester");
     const savedPriority = localStorage.getItem("intermediatePriority");
-    const savedColor = localStorage.getItem("colorMode") as "dark" | "light" | null;
+    const savedColor = localStorage.getItem("colorMode") as PageTheme | null;
+    const savedPalette = localStorage.getItem("materiaPalette") as MateriaPalette | null;
     const savedCb = localStorage.getItem("colorBlindMode") as "none" | "protanopia" | "deuteranopia" | null;
     let parsedCollapsed: Record<string, boolean> = {};
     try {
@@ -477,6 +478,7 @@ export default function Page() {
         semester: savedSem ? parseInt(savedSem, 10) : 1,
         intermediatePriority: savedPriority === "yes",
         colorMode: savedColor || "dark",
+        materiaPalette: savedPalette || "default",
         colorBlindMode: savedCb || "none",
         collapsedYears: parsedCollapsed
       },
@@ -542,6 +544,11 @@ export default function Page() {
       setColorMode(active.colorMode);
       localStorage.setItem("colorMode", active.colorMode);
       applyColorMode(active.colorMode);
+    }
+    if (active.materiaPalette) {
+      setMateriaPalette(active.materiaPalette);
+      localStorage.setItem("materiaPalette", active.materiaPalette);
+      applyMateriaPalette(active.materiaPalette);
     }
 
     if (active.colorBlindMode) {
@@ -665,6 +672,7 @@ export default function Page() {
             semester,
             intermediatePriority,
             colorMode,
+            materiaPalette,
             colorBlindMode,
             collapsedYears
           },
@@ -693,6 +701,7 @@ export default function Page() {
     semester,
     intermediatePriority,
     colorMode,
+    materiaPalette,
     colorBlindMode,
     collapsedYears
   ]);
@@ -894,6 +903,7 @@ export default function Page() {
           semester,
           intermediatePriority,
           colorMode,
+          materiaPalette,
           colorBlindMode,
           collapsedYears
         },
@@ -926,6 +936,7 @@ export default function Page() {
           semester,
           intermediatePriority,
           colorMode,
+          materiaPalette,
           colorBlindMode,
           collapsedYears
         },
@@ -2250,7 +2261,7 @@ export default function Page() {
         <div className="accessibility-menu-container" ref={themeMenuRef}>
           <button
             type="button"
-            className="toggle-mode-btn"
+            className={`toggle-mode-btn ${walkthroughStep === 3 ? "walkthrough-highlight" : ""}`}
             onClick={() => setShowThemeMenu(prev => !prev)}
             title="Temas y paletas de colores"
             aria-label="Temas de página y paleta de materias"
@@ -2424,12 +2435,14 @@ export default function Page() {
               "También podés ver tu progreso en el Mapa de Correlatividades"}
             {walkthroughStep === 2 &&
               "También podés agregar amigos, ver sus materias y saber qué materias podrían cursar juntos :D"}
+            {walkthroughStep === 3 &&
+              "Y desde el botón de Temas podés personalizar el color de la página y de las materias."}
           </p>
           <button
             type="button"
             className="summer-walkthrough-btn"
             onClick={() => {
-              if (walkthroughStep < 2) {
+              if (walkthroughStep < 3) {
                 setWalkthroughStep(walkthroughStep + 1);
               } else {
                 setWalkthroughStep(null);
@@ -2441,7 +2454,7 @@ export default function Page() {
               }
             }}
           >
-            {walkthroughStep < 2 ? "Siguiente" : "Finalizar"}
+            {walkthroughStep < 3 ? "Siguiente" : "Finalizar"}
           </button>
         </div>
       )}
@@ -2526,7 +2539,7 @@ export default function Page() {
                               doc(db, "users", user.uid),
                               { aplazosAcknowledged: true },
                               { merge: true }
-                            ).catch(() => {});
+                            ).catch(() => { });
                           }
                         }}
                       >

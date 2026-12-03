@@ -117,7 +117,7 @@ export function buildOptionsForSubject(
   const bySignature = new Map<string, GroupedComisionOption>();
 
   for (const rawCode of subject.comisiones) {
-    const parsed = parseComisionCode(rawCode);
+    const parsed = parseComisionCode(rawCode, subject.id);
     if (!parsed) continue;
     const evaluated = evaluateComision(parsed, availability);
     if (!evaluated) continue;

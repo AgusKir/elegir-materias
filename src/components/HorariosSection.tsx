@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import recursantesData from '../data/recursantes.json';
 import { ParsedResultItem, SubjectStatus } from '../types';
 import { PREVIOUS_SUBJECTS_3671 } from '../utils/planDeEstudios';
 import {
@@ -125,11 +126,13 @@ export default function HorariosSection({
       })
       .map((subject) => {
         const comisiones = getComisiones(subject.id);
+        const codeStr = String(subject.id).padStart(4, '0');
+        const isRecursantes = (recursantesData as string[]).includes(codeStr);
         const noOfertada = isNoOfertada(comisiones);
         const parsedComisiones = noOfertada
           ? []
           : comisiones
-            .map((c) => parseComisionCode(c))
+            .map((c) => parseComisionCode(c, subject.id))
             .filter((p): p is NonNullable<typeof p> => p !== null);
 
         const recInfo = recommendedMap[subject.id];
@@ -148,6 +151,7 @@ export default function HorariosSection({
           comisiones,
           parsedComisiones,
           noOfertada,
+          isRecursantes,
           isRecommended: Boolean(recInfo),
           info,
           isConditional: isCond,
@@ -272,13 +276,12 @@ export default function HorariosSection({
         className="glass-card"
         style={{
           padding: '12px 16px',
-          borderLeft: '3px solid #f59e0b',
+          borderLeft: '3px solid #10ba24ff',
           fontSize: '0.88rem',
           color: 'var(--text-secondary)',
         }}
       >
-        <strong style={{ color: 'var(--text-primary)' }}>Nota:</strong> Los horarios mostrados
-        actualmente son del 1C25 para testear, y serán actualizados en cuanto salga la oferta de verano 2027.
+        Horarios del 3C26 (verano 2027). ¡Éxitos!
       </div>
 
       {/* 1. Availability Grid */}
@@ -454,6 +457,14 @@ export default function HorariosSection({
 
                     {subject.isRecommended && (
                       <span className="horarios-rec-pill">Recomendada</span>
+                    )}
+                    {subject.isRecursantes && !subject.noOfertada && (
+                      <span
+                        className="horarios-recursantes-warning"
+                        style={{ display: 'block', width: '100%', marginTop: 4, fontSize: '0.78rem', color: '#fbbf24' }}
+                      >
+                        ⚠️ Si nunca la cursaste, probablemente esta materia no te salga en intraconsulta pero, si de verdad querés cursarla, quizá puedas intentar anotarte por el reclamo del centro de estudiantes.
+                      </span>
                     )}
                   </div>
 
@@ -747,9 +758,9 @@ export default function HorariosSection({
                               );
                               const isInCell = Boolean(
                                 currentForSubj &&
-                                  (isMediodia
-                                    ? (currentForSubj.option.mediodiaMask & cellMask) !== 0
-                                    : (currentForSubj.option.slotMask & cellMask) !== 0)
+                                (isMediodia
+                                  ? (currentForSubj.option.mediodiaMask & cellMask) !== 0
+                                  : (currentForSubj.option.slotMask & cellMask) !== 0)
                               );
                               candidates.push({
                                 subjectId: s.id,

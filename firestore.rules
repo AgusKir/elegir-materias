@@ -66,6 +66,7 @@ service cloud.firestore {
           'semester',
           'intermediatePriority',
           'colorMode',
+          'materiaPalette',
           'colorBlindMode',
           'collapsedYears'
         ]) &&
@@ -77,7 +78,8 @@ service cloud.firestore {
         (active.numSubjects == null || (active.numSubjects is int && active.numSubjects >= 1 && active.numSubjects <= 20)) &&
         active.semester in [1, 2, 3] &&
         active.intermediatePriority is bool &&
-        (!('colorMode' in active) || active.colorMode in ['dark', 'light']) &&
+        (!('colorMode' in active) || active.colorMode in ['dark', 'light', 'pink', 'black-red', 'green', 'lavender']) &&
+        (!('materiaPalette' in active) || active.materiaPalette in ['default', 'pink', 'black-red', 'green', 'lavender']) &&
         (!('colorBlindMode' in active) || active.colorBlindMode in ['none', 'protanopia', 'deuteranopia']) &&
         (!('collapsedYears' in active) || (active.collapsedYears is map && active.collapsedYears.size() <= 20));
     }
@@ -85,7 +87,8 @@ service cloud.firestore {
     function isValidUserData(data) {
       return data is map &&
         data.keys().hasAll(['schemaVersion', 'updatedAt', 'activeState', 'saveSlots']) &&
-        data.keys().hasOnly(['schemaVersion', 'updatedAt', 'activeState', 'saveSlots']) &&
+        data.keys().hasOnly(['schemaVersion', 'updatedAt', 'activeState', 'saveSlots', 'aplazosAcknowledged']) &&
+        (!('aplazosAcknowledged' in data) || data.aplazosAcknowledged is bool) &&
         data.schemaVersion == 1 &&
         data.updatedAt is int &&
         data.updatedAt > 0 &&

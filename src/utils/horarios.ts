@@ -53,6 +53,32 @@ const MULTI_SLOT_EXCEPTIONS: Record<string, { day: DayIndex; turno: TurnoIndex }
     { day: 0, turno: 1 }, // Lunes Tarde
     { day: 4, turno: 1 }, // Viernes Tarde
   ],
+  '1333': [{ day: 0, turno: 0 }, { day: 2, turno: 0 }], // L X mañana
+  '1343': [{ day: 0, turno: 0 }, { day: 1, turno: 0 }, { day: 3, turno: 0 }], // L M J mañana
+  '1363': [{ day: 0, turno: 0 }, { day: 5, turno: 0 }], // L S mañana
+  '1663': [{ day: 0, turno: 1 }, { day: 5, turno: 0 }], // L tarde S mañana
+  '1959': [{ day: 0, turno: 2 }, { day: 2, turno: 2 }, { day: 4, turno: 2 }], // L X V noche
+  '1966': [{ day: 0, turno: 2 }, { day: 5, turno: 1 }], // L noche S tarde
+  '1976': [{ day: 0, turno: 2 }, { day: 5, turno: 1 }], // L noche S tarde
+  '2353': [{ day: 1, turno: 0 }, { day: 3, turno: 0 }, { day: 4, turno: 0 }], // M J V mañana
+  '2363': [{ day: 1, turno: 0 }, { day: 5, turno: 0 }], // M S mañana
+  '2663': [{ day: 1, turno: 1 }, { day: 5, turno: 0 }], // M tarde S mañana
+  '2959': [{ day: 1, turno: 2 }, { day: 3, turno: 2 }, { day: 4, turno: 2 }], // M J V noche
+  '2966': [{ day: 1, turno: 2 }, { day: 5, turno: 1 }], // M noche S tarde
+  '2976': [{ day: 1, turno: 2 }, { day: 5, turno: 1 }], // M noche S tarde
+  '3363': [{ day: 2, turno: 0 }, { day: 5, turno: 0 }], // X S mañana
+  '3663': [{ day: 2, turno: 1 }, { day: 5, turno: 0 }], // X tarde S mañana
+  '3959': [{ day: 1, turno: 2 }, { day: 2, turno: 2 }, { day: 4, turno: 2 }], // M X V noche
+  '3966': [{ day: 2, turno: 2 }, { day: 5, turno: 1 }], // X noche S tarde
+  '3976': [{ day: 2, turno: 2 }, { day: 5, turno: 1 }], // X noche S tarde
+  '4363': [{ day: 3, turno: 0 }, { day: 5, turno: 0 }], // J S mañana
+  '4663': [{ day: 3, turno: 1 }, { day: 5, turno: 0 }], // J tarde S mañana
+  '4966': [{ day: 3, turno: 2 }, { day: 5, turno: 1 }], // J noche S tarde
+  '4976': [{ day: 3, turno: 2 }, { day: 5, turno: 1 }], // J noche S tarde
+  '5363': [{ day: 4, turno: 0 }, { day: 5, turno: 0 }], // V S mañana
+  '5663': [{ day: 4, turno: 1 }, { day: 5, turno: 0 }], // V tarde S mañana
+  '5966': [{ day: 4, turno: 2 }, { day: 5, turno: 1 }], // V noche S tarde
+  '5976': [{ day: 4, turno: 2 }, { day: 5, turno: 1 }], // V noche S tarde
 };
 
 const MEDIODIA_EXCEPTIONS: Record<string, DayIndex[]> = {
@@ -69,7 +95,7 @@ function formatDaysList(days: DayIndex[]): string {
   return days.map((d) => DAYS_SHORT[d]).join(' y ');
 }
 
-export function parseComisionCode(rawCode: string): ParsedComision | null {
+export function parseComisionCode(rawCode: string, subjectId?: number): ParsedComision | null {
   const code = rawCode.trim();
   if (!code || code.toLowerCase() === 'no ofertada') return null;
 
@@ -94,12 +120,25 @@ export function parseComisionCode(rawCode: string): ParsedComision | null {
     };
   }
 
-  if (MULTI_SLOT_EXCEPTIONS[code]) {
-    const slots = MULTI_SLOT_EXCEPTIONS[code];
-    const label = slots.map((s) => `${DAYS_SHORT[s.day]} ${TURNOS[s.turno].label}`).join(' y ');
+  const is911or912 = subjectId === 911 || subjectId === 912;
+  const subjectSpecificSlots: Record<string, { day: DayIndex; turno: TurnoIndex }[]> = {
+    '1939': is911or912
+      ? [{ day: 0, turno: 2 }, { day: 2, turno: 2 }]
+      : [{ day: 0, turno: 2 }, { day: 1, turno: 2 }, { day: 2, turno: 2 }],
+    '2343': is911or912
+      ? [{ day: 1, turno: 0 }, { day: 3, turno: 0 }]
+      : [{ day: 1, turno: 0 }, { day: 2, turno: 0 }, { day: 3, turno: 0 }],
+    '2949': is911or912
+      ? [{ day: 1, turno: 2 }, { day: 3, turno: 2 }]
+      : [{ day: 1, turno: 2 }, { day: 2, turno: 2 }, { day: 3, turno: 2 }],
+  };
+
+  const multiSlots = subjectSpecificSlots[code] ?? MULTI_SLOT_EXCEPTIONS[code];
+  if (multiSlots) {
+    const label = multiSlots.map((s) => `${DAYS_SHORT[s.day]} ${TURNOS[s.turno].label}`).join(' y ');
     return {
       code,
-      slots,
+      slots: multiSlots,
       mediodiaDays: [],
       isAsync: false,
       humanLabel: label,

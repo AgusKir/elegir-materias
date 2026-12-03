@@ -463,7 +463,7 @@ export default function HorariosSection({
                         className="horarios-recursantes-warning"
                         style={{ display: 'block', width: '100%', marginTop: 4, fontSize: '0.78rem', color: '#fbbf24' }}
                       >
-                        ⚠️ Si nunca la cursaste, probablemente esta materia no te salga en intraconsulta pero, si de verdad querés cursarla, quizá puedas intentar anotarte por el reclamo del centro de estudiantes.
+                        ⚠️ Si nunca la cursaste, probablemente no te salga en intraconsulta el día de la inscripción pero, si de verdad querés cursarla, podés intentar anotarte manual o por el reclamo del centro de estudiantes.
                       </span>
                     )}
                   </div>

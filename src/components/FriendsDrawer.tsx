@@ -156,7 +156,7 @@ export default function FriendsDrawer({
           <div>
             <h2 className="friends-drawer-title">Amigos</h2>
             {myUsername && (
-              <div className="friends-drawer-subtitle">Tu usuario: @{myUsername}</div>
+              <div className="friends-drawer-subtitle">@{myUsername}</div>
             )}
           </div>
           <div className="friends-drawer-header-actions">

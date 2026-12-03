@@ -25,6 +25,14 @@ const VALID_YEAR_KEYS = new Set<string>([
   "transversales",
 ]);
 
+const VALID_PAGE_THEMES = new Set(["dark", "light", "pink", "black-red", "green", "lavender"]);
+
+function sanitizeColorMode(val: unknown): UserActiveState["colorMode"] {
+  return typeof val === "string" && VALID_PAGE_THEMES.has(val)
+    ? (val as UserActiveState["colorMode"])
+    : "dark";
+}
+
 function sanitizeStatusMap(raw: unknown): Record<number, SubjectStatus> {
   const result: Record<number, SubjectStatus> = {};
   if (!raw || typeof raw !== "object") return result;
@@ -241,7 +249,7 @@ export function buildCloudPayload(
       numSubjects: sanitizeNumSubjects(active.numSubjects),
       semester: sanitizeSemester(active.semester),
       intermediatePriority: Boolean(active.intermediatePriority),
-      colorMode: active.colorMode === "light" ? "light" : "dark",
+      colorMode: sanitizeColorMode(active.colorMode),
       colorBlindMode:
         active.colorBlindMode === "protanopia" || active.colorBlindMode === "deuteranopia"
           ? active.colorBlindMode
@@ -278,7 +286,7 @@ export function parseCloudPayload(raw: unknown): {
     numSubjects: sanitizeNumSubjects(activeObj.numSubjects),
     semester: sanitizeSemester(activeObj.semester),
     intermediatePriority: Boolean(activeObj.intermediatePriority),
-    colorMode: activeObj.colorMode === "light" ? "light" : "dark",
+    colorMode: sanitizeColorMode(activeObj.colorMode),
     colorBlindMode:
       activeObj.colorBlindMode === "protanopia" || activeObj.colorBlindMode === "deuteranopia"
         ? activeObj.colorBlindMode
@@ -381,6 +389,23 @@ export function areStatesEquivalent(
   const normB = buildCloudPayload(bActive, bSlots);
   return (
     deepEqual(normA.activeState, normB.activeState) &&
+    deepEqual(normA.saveSlots, normB.saveSlots)
+  );
+}
+
+export function areCriticalStatesEquivalent(
+  aActive: UserActiveState,
+  aSlots: Record<number, SaveState | null>,
+  bActive: UserActiveState,
+  bSlots: Record<number, SaveState | null>
+): boolean {
+  const normA = buildCloudPayload(aActive, aSlots);
+  const normB = buildCloudPayload(bActive, bSlots);
+  return (
+    deepEqual(normA.activeState.subjectStatuses, normB.activeState.subjectStatuses) &&
+    deepEqual(normA.activeState.subjectGrades, normB.activeState.subjectGrades) &&
+    normA.activeState.failedCount === normB.activeState.failedCount &&
+    normA.activeState.intermediatePriority === normB.activeState.intermediatePriority &&
     deepEqual(normA.saveSlots, normB.saveSlots)
   );
 }

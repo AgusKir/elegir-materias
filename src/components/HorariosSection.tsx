@@ -6,7 +6,6 @@ import { ParsedResultItem, SubjectStatus } from '../types';
 import { PREVIOUS_SUBJECTS_3671 } from '../utils/planDeEstudios';
 import {
   DAYS,
-  DAYS_SHORT,
   getComisiones,
   isNoOfertada,
   parseComisionCode,
@@ -67,10 +66,7 @@ function cycleAvailability(current: AvailabilityState): AvailabilityState {
 
 function formatSolutionForClipboard(solution: ScheduleSolution): string {
   const lines = [
-    `Opción de horario (${solution.subjectCount} materias — ${solution.yellowCount === 0
-      ? '100% horarios preferidos'
-      : `${solution.yellowCount} en horario a evitar`
-    }):`,
+    `Opción de horario (${solution.subjectCount} materias):`,
     ...solution.assignments.map((a) => {
       const codes = a.option.codes.join(' / ');
       return `- ${a.subjectNombre} (${String(a.subjectId).padStart(4, '0')}) — Com. ${codes} — ${a.option.humanLabel}`;
@@ -590,7 +586,7 @@ export default function HorariosSection({
                     <thead>
                       <tr>
                         <th className="horarios-corner-cell">Turno</th>
-                        {DAYS_SHORT.map((d) => (
+                        {DAYS.map((d) => (
                           <th key={d}>{d}</th>
                         ))}
                       </tr>
@@ -612,7 +608,7 @@ export default function HorariosSection({
                               <td className="horarios-row-label">
                                 <span className="horarios-turno-name">{turno.label}</span>
                               </td>
-                              {DAYS_SHORT.map((_, dayIdx) => {
+                              {DAYS.map((_, dayIdx) => {
                                 const isSatNight = dayIdx === 5 && turno.index === 2;
                                 const isActive =
                                   activeCell?.day === dayIdx && activeCell?.turno === turno.index;
@@ -664,7 +660,7 @@ export default function HorariosSection({
                                 <td className="horarios-row-label">
                                   <span className="horarios-turno-name">12 a 14</span>
                                 </td>
-                                {DAYS_SHORT.map((_, dayIdx) => {
+                                {DAYS.map((_, dayIdx) => {
                                   const isActive =
                                     activeCell?.day === dayIdx && activeCell?.turno === -1;
                                   const entries = interactiveAssignments.filter((a) =>
@@ -924,18 +920,6 @@ export default function HorariosSection({
                               <div className="horarios-solution-header">
                                 <div className="horarios-solution-badges">
                                   <span className="horarios-sol-num">Opción #{idx + 1}</span>
-                                  <span className="horarios-sol-stat green">
-                                    {solution.greenCount}{' '}
-                                    {solution.greenCount === 1 ? 'bloque verde' : 'bloques verdes'}
-                                  </span>
-                                  {solution.yellowCount > 0 && (
-                                    <span className="horarios-sol-stat yellow">
-                                      {solution.yellowCount}{' '}
-                                      {solution.yellowCount === 1
-                                        ? 'bloque amarillo'
-                                        : 'bloques amarillos'}
-                                    </span>
-                                  )}
                                 </div>
                                 <button
                                   type="button"
@@ -951,7 +935,7 @@ export default function HorariosSection({
                                   <thead>
                                     <tr>
                                       <th className="horarios-corner-cell">Turno</th>
-                                      {DAYS_SHORT.map((d) => (
+                                      {DAYS.map((d) => (
                                         <th key={d}>{d}</th>
                                       ))}
                                     </tr>
@@ -963,7 +947,7 @@ export default function HorariosSection({
                                           <td className="horarios-row-label">
                                             <span className="horarios-turno-name">{turno.label}</span>
                                           </td>
-                                          {DAYS_SHORT.map((_, dayIdx) => {
+                                          {DAYS.map((_, dayIdx) => {
                                             const isSatNight = dayIdx === 5 && turno.index === 2;
                                             const entries = gridCells[`${dayIdx}-${turno.index}`] ?? [];
                                             return (
@@ -995,7 +979,7 @@ export default function HorariosSection({
                                             <td className="horarios-row-label">
                                               <span className="horarios-turno-name">12 a 14</span>
                                             </td>
-                                            {DAYS_SHORT.map((_, dayIdx) => {
+                                            {DAYS.map((_, dayIdx) => {
                                               const entries = solution.assignments.filter((a) =>
                                                 a.option.mediodiaDays.some((m) => m.day === dayIdx)
                                               );

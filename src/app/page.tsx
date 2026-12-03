@@ -55,7 +55,7 @@ import {
   fetchUserCloudData,
   saveUserCloudData,
   hasMeaningfulLocalData,
-  areStatesEquivalent,
+  areCriticalStatesEquivalent,
   countApprovedInStatuses
 } from "../lib/cloudSync";
 
@@ -187,6 +187,8 @@ export default function Page() {
 
   // Core configuration states
   const [colorMode, setColorMode] = useState<PageTheme>("dark");
+  const lastLightThemeRef = useRef<PageTheme>("light");
+  const lastDarkThemeRef = useRef<PageTheme>("dark");
   const [materiaPalette, setMateriaPalette] = useState<MateriaPalette>("default");
   const [showThemeMenu, setShowThemeMenu] = useState<boolean>(false);
   const themeMenuRef = useRef<HTMLDivElement>(null);
@@ -255,6 +257,10 @@ export default function Page() {
   // Simulation mode for "Ver siguiente cuatri"
   const [isSimulatingNext, setIsSimulatingNext] = useState<boolean>(false);
   const [selectedOptionalIds, setSelectedOptionalIds] = useState<number[]>([]);
+  const [simulationUndoStack, setSimulationUndoStack] = useState<Array<{
+    subjectStatuses: Record<number, SubjectStatus>;
+    semester: number;
+  }>>([]);
 
   // Collapsed year groups state (persisted in localStorage, off/expanded by default)
   const [collapsedYears, setCollapsedYears] = useState<Record<string, boolean>>({});
@@ -275,13 +281,21 @@ export default function Page() {
     if (!user || !db) return;
     getDoc(doc(db, "users", user.uid))
       .then((snap) => {
-        if (snap.exists() && snap.data()?.aplazosAcknowledged === true) {
+        const data = snap.data();
+        const hasAplazosInDb =
+          snap.exists() &&
+          (typeof data?.aplazos === "number" ||
+            data?.aplazosAcknowledged === true ||
+            (typeof data?.activeState?.failedCount === "number" && data.activeState.failedCount > 0));
+        if (hasAplazosInDb) {
           setAplazosAcknowledged(true);
           try {
             localStorage.setItem("elegir-materias:aplazos-acknowledged", "1");
           } catch {
             // ignore storage errors
           }
+        } else {
+          setAplazosAcknowledged(false);
         }
       })
       .catch(() => { });
@@ -313,11 +327,46 @@ export default function Page() {
 
   const prereqsMap = useMemo(() => getPrerequisitesMap(), []);
 
+  // Disable background scrolling when any modal or drawer is open
+  useEffect(() => {
+    const isAnyModalOpen = Boolean(
+      showProfileModal ||
+      syncConflictModal ||
+      saveStatesModalMode ||
+      showFriendsDrawer ||
+      friendMapTarget
+    );
+    if (!isAnyModalOpen) return;
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [showProfileModal, syncConflictModal, saveStatesModalMode, showFriendsDrawer, friendMapTarget]);
+
   // 1. Initial State Loading on Mount
   useEffect(() => {
     // Determine Color Mode
     const savedColor = localStorage.getItem("colorMode") as PageTheme | null;
     const initialColor: PageTheme = savedColor || "dark";
+    const savedLastLight = localStorage.getItem("lastLightTheme") as PageTheme | null;
+    const savedLastDark = localStorage.getItem("lastDarkTheme") as PageTheme | null;
+    if (savedLastLight === "light" || savedLastLight === "pink") {
+      lastLightThemeRef.current = savedLastLight;
+    }
+    if (savedLastDark && savedLastDark !== "light" && savedLastDark !== "pink") {
+      lastDarkThemeRef.current = savedLastDark;
+    }
+    if (initialColor === "light" || initialColor === "pink") {
+      lastLightThemeRef.current = initialColor;
+    } else {
+      lastDarkThemeRef.current = initialColor;
+    }
     setColorMode(initialColor);
     applyColorMode(initialColor);
 
@@ -623,7 +672,7 @@ export default function Page() {
         }
 
         const localHasData = hasMeaningfulLocalData(localSnapshot.activeState, localSnapshot.saveSlots);
-        const sameData = areStatesEquivalent(
+        const sameData = areCriticalStatesEquivalent(
           localSnapshot.activeState,
           localSnapshot.saveSlots,
           cloudData.activeState,
@@ -1042,13 +1091,20 @@ export default function Page() {
   const handlePageThemeChange = (theme: PageTheme) => {
     setColorMode(theme);
     localStorage.setItem("colorMode", theme);
+    if (theme === "light" || theme === "pink") {
+      lastLightThemeRef.current = theme;
+      localStorage.setItem("lastLightTheme", theme);
+    } else {
+      lastDarkThemeRef.current = theme;
+      localStorage.setItem("lastDarkTheme", theme);
+    }
     applyColorMode(theme);
     const labels: Record<PageTheme, string> = {
       dark: "Oscuro",
       light: "Claro",
-      pink: "Rosa",
-      "black-red": "Negro y Rojo",
-      green: "Verde",
+      pink: "Cerezo",
+      "black-red": "Timba",
+      green: "Matrix",
       lavender: "Lavanda",
     };
     showToast(`Tema de página: ${labels[theme]}`);
@@ -1067,16 +1123,26 @@ export default function Page() {
     const labels: Record<MateriaPalette, string> = {
       default: "Estándar",
       pink: "Rosa",
-      "black-red": "Negro y Rojo",
+      "black-red": "Roja",
       green: "Verde",
-      lavender: "Lavanda",
+      lavender: "Violeta",
     };
     showToast(`Paleta de materias: ${labels[palette]}`);
   };
 
-  // Toggle color theme (quick light/dark switch)
+  // Toggle color theme (quick light/dark switch remembering previous light/dark theme)
   const handleToggleColorMode = () => {
-    const nextColor: PageTheme = colorMode === "light" || colorMode === "pink" ? "dark" : "light";
+    const isCurrentlyLight = colorMode === "light" || colorMode === "pink";
+    let nextColor: PageTheme;
+    if (isCurrentlyLight) {
+      lastLightThemeRef.current = colorMode;
+      localStorage.setItem("lastLightTheme", colorMode);
+      nextColor = lastDarkThemeRef.current;
+    } else {
+      lastDarkThemeRef.current = colorMode;
+      localStorage.setItem("lastDarkTheme", colorMode);
+      nextColor = lastLightThemeRef.current;
+    }
     setColorMode(nextColor);
     localStorage.setItem("colorMode", nextColor);
     applyColorMode(nextColor);
@@ -1821,6 +1887,7 @@ export default function Page() {
     }
 
     const nextStatuses = { ...subjectStatuses };
+    setSimulationUndoStack(prev => [...prev, { subjectStatuses: { ...subjectStatuses }, semester }]);
     selectedOptionalIds.forEach(id => {
       if (id === 3671) {
         if (subjectStatuses[3671] === "Final" || subjectStatuses[3671] === "En curso") {
@@ -1864,6 +1931,36 @@ export default function Page() {
 
 
 
+  // Undo last simulated semester
+  const handleUndoSimulation = () => {
+    if (simulationUndoStack.length === 0) return;
+    const last = simulationUndoStack[simulationUndoStack.length - 1];
+    setSimulationUndoStack(prev => prev.slice(0, -1));
+
+    setSubjectStatuses(last.subjectStatuses);
+    const checkedIds: number[] = [];
+    Object.entries(last.subjectStatuses).forEach(([sid, sval]) => {
+      const parsedId = parseInt(sid, 10);
+      if (sval === "No cursada") {
+        localStorage.removeItem(`subject-status-${parsedId}`);
+      } else {
+        localStorage.setItem(`subject-status-${parsedId}`, sval);
+      }
+      if (sval === "Aprobada" || sval === "Final" || sval === "En curso" || sval === "No la voy a cursar") {
+        checkedIds.push(parsedId);
+      }
+    });
+    localStorage.setItem("completedSubjects", JSON.stringify(checkedIds));
+
+    setSemester(last.semester);
+    localStorage.setItem("semester", String(last.semester));
+    setSelectedOptionalIds([]);
+    setIsSimulatingNext(false);
+
+    showToast("Se deshizo la simulación del cuatrimestre.");
+    handleCalculate(last.subjectStatuses, last.semester);
+  };
+
   // 7. Reset all selections
   const handleReset = () => {
     if (confirm("¿Estás seguro de que querés resetear todas las materias seleccionadas?")) {
@@ -1892,6 +1989,7 @@ export default function Page() {
       setAllAvailableSubjects([]);
       setSelectedOptionalIds([]);
       setIsSimulatingNext(false);
+      setSimulationUndoStack([]);
       setHasCalculated(false);
       setCollapsedYears({});
 
@@ -2293,9 +2391,9 @@ export default function Page() {
                 {[
                   { id: "dark" as PageTheme, label: "Oscuro", swatch: "linear-gradient(135deg, #0d1527, #2563eb)" },
                   { id: "light" as PageTheme, label: "Claro", swatch: "linear-gradient(135deg, #f8fafc, #94a3b8)" },
-                  { id: "pink" as PageTheme, label: "Rosa", swatch: "linear-gradient(135deg, #fdf2f8, #ec4899)" },
-                  { id: "black-red" as PageTheme, label: "Negro y Rojo", swatch: "linear-gradient(135deg, #0b090a, #e11d48)" },
-                  { id: "green" as PageTheme, label: "Verde", swatch: "linear-gradient(135deg, #06130e, #10b981)" },
+                  { id: "pink" as PageTheme, label: "Cerezo", swatch: "linear-gradient(135deg, #fdf2f8, #ec4899)" },
+                  { id: "black-red" as PageTheme, label: "Timba", swatch: "linear-gradient(135deg, #0b090a, #e11d48)" },
+                  { id: "green" as PageTheme, label: "Matrix", swatch: "linear-gradient(135deg, #06130e, #10b981)" },
                   { id: "lavender" as PageTheme, label: "Lavanda", swatch: "linear-gradient(135deg, #131122, #a78bfa)" },
                 ].map((t) => (
                   <button
@@ -2317,9 +2415,9 @@ export default function Page() {
                 {[
                   { id: "default" as MateriaPalette, label: "Estándar", swatch: "linear-gradient(135deg, #10b981, #f59e0b)" },
                   { id: "pink" as MateriaPalette, label: "Rosa", swatch: "linear-gradient(135deg, #f472b6, #fb7185)" },
-                  { id: "black-red" as MateriaPalette, label: "Negro y Rojo", swatch: "linear-gradient(135deg, #ef4444, #991b1b)" },
+                  { id: "black-red" as MateriaPalette, label: "Roja", swatch: "linear-gradient(135deg, #ef4444, #991b1b)" },
                   { id: "green" as MateriaPalette, label: "Verde", swatch: "linear-gradient(135deg, #34d399, #059669)" },
-                  { id: "lavender" as MateriaPalette, label: "Lavanda", swatch: "linear-gradient(135deg, #c084fc, #818cf8)" },
+                  { id: "lavender" as MateriaPalette, label: "Violeta", swatch: "linear-gradient(135deg, #c084fc, #818cf8)" },
                 ].map((p) => (
                   <button
                     key={p.id}
@@ -2339,10 +2437,10 @@ export default function Page() {
         <button
           className="toggle-mode-btn"
           onClick={handleToggleColorMode}
-          title={colorMode === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-          aria-label={colorMode === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+          title={colorMode !== "light" && colorMode !== "pink" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+          aria-label={colorMode !== "light" && colorMode !== "pink" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
         >
-          {colorMode === "dark" ? (
+          {colorMode !== "light" && colorMode !== "pink" ? (
             /* Sun icon when in dark mode (clicking will switch to light) */
             <svg
               className="toggle-icon sun-icon"
@@ -2537,7 +2635,7 @@ export default function Page() {
                           if (user && db) {
                             setDoc(
                               doc(db, "users", user.uid),
-                              { aplazosAcknowledged: true },
+                              { aplazos: failedCount, aplazosAcknowledged: true },
                               { merge: true }
                             ).catch(() => { });
                           }
@@ -2702,7 +2800,7 @@ export default function Page() {
                         margin: 0,
                         cursor: "pointer",
                         fontSize: "0.85rem",
-                        background: isAllChecked ? "rgba(37, 99, 235, 0.12)" : "rgba(255, 255, 255, 0.02)",
+                        background: isAllChecked ? "rgba(var(--accent-rgb), 0.14)" : "rgba(255, 255, 255, 0.02)",
                         border: isAllChecked ? "1px solid var(--btn-primary-bg)" : "1px solid var(--border-color)",
                         padding: "8px 12px",
                         borderRadius: "var(--radius-sm)",
@@ -3091,14 +3189,26 @@ export default function Page() {
                             >
                               🗺️ Ver en mapa
                             </button>
-                            <button
-                              type="button"
-                              className="btn-next-semester"
-                              onClick={handleStartSimulation}
-                              title="Simular el siguiente cuatrimestre seleccionando qué materias vas a aprobar"
-                            >
-                              ⏩ Simular siguiente cuatri
-                            </button>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "6px", alignItems: "stretch" }}>
+                              <button
+                                type="button"
+                                className="btn-next-semester"
+                                onClick={handleStartSimulation}
+                                title="Simular el siguiente cuatrimestre seleccionando qué materias vas a aprobar"
+                              >
+                                ⏩ Simular siguiente cuatri
+                              </button>
+                              {simulationUndoStack.length > 0 && (
+                                <button
+                                  type="button"
+                                  className="btn-next-semester btn-undo-simulation"
+                                  onClick={handleUndoSimulation}
+                                  title="Deshacer el último cuatrimestre simulado"
+                                >
+                                  ↩️ Deshacer simulación
+                                </button>
+                              )}
+                            </div>
                             <button
                               type="button"
                               onClick={handleExportToClipboard}
@@ -3460,31 +3570,83 @@ export default function Page() {
               Tu cuenta de Google ya tiene progreso guardado, y también tenés cambios locales en este dispositivo. ¿Qué datos querés conservar?
             </p>
             <div className="conflict-comparison-grid">
-              <div className="conflict-card">
-                <div className="conflict-card-title">☁️ Los de la nube</div>
-                <div className="conflict-card-stat">
-                  <strong>{countApprovedInStatuses(syncConflictModal.cloudData.activeState.subjectStatuses)}</strong> materias cargadas
-                </div>
-                <div className="conflict-card-stat">
-                  <strong>{[1, 2, 3].filter(id => Boolean(syncConflictModal.cloudData.saveSlots[id])).length}</strong> estado(s) guardado(s)
-                </div>
-                {syncConflictModal.cloudData.updatedAt > 0 && (
-                  <div className="conflict-card-date">
-                    Última actualización: {new Date(syncConflictModal.cloudData.updatedAt).toLocaleString("es-AR")}
-                  </div>
-                )}
-              </div>
+              {(() => {
+                const cloudState = syncConflictModal.cloudData.activeState;
+                const cloudApproved = countApprovedInStatuses(cloudState.subjectStatuses);
+                const localApproved = countApprovedInStatuses(subjectStatuses);
+                const cloudSlots = [1, 2, 3].filter(id => Boolean(syncConflictModal.cloudData.saveSlots[id])).length;
+                const localSlots = [1, 2, 3].filter(id => Boolean(saveStates[id])).length;
 
-              <div className="conflict-card">
-                <div className="conflict-card-title">💻 Los de este dispositivo</div>
-                <div className="conflict-card-stat">
-                  <strong>{countApprovedInStatuses(subjectStatuses)}</strong> materias cargadas
-                </div>
-                <div className="conflict-card-stat">
-                  <strong>{[1, 2, 3].filter(id => Boolean(saveStates[id])).length}</strong> estado(s) guardado(s)
-                </div>
-                <div className="conflict-card-date">Estado local actual</div>
-              </div>
+                const calcProm = (statuses: Record<number, SubjectStatus>, grades?: Record<number, number>, failed = 0) => {
+                  const vals: number[] = [];
+                  Object.entries(statuses).forEach(([idStr, st]) => {
+                    if (st === "Aprobada") {
+                      const g = grades?.[Number(idStr)];
+                      if (typeof g === "number" && g >= 1 && g <= 10) vals.push(g);
+                    }
+                  });
+                  for (let i = 0; i < failed; i++) vals.push(2);
+                  if (vals.length === 0) return "—";
+                  return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2);
+                };
+
+                const cloudProm = calcProm(cloudState.subjectStatuses, cloudState.subjectGrades, cloudState.failedCount);
+                const localProm = calcProm(subjectStatuses, subjectGrades, failedCount);
+                const cloudPrio = Boolean(cloudState.intermediatePriority);
+                const localPrio = Boolean(intermediatePriority);
+
+                const diffApproved = cloudApproved !== localApproved;
+                const diffSlots = cloudSlots !== localSlots;
+                const diffProm = cloudProm !== localProm;
+                const diffPrio = cloudPrio !== localPrio;
+                const showPrio = cloudPrio || localPrio;
+
+                return (
+                  <>
+                    <div className="conflict-card">
+                      <div className="conflict-card-title">☁️ Los de la nube</div>
+                      <div className={`conflict-card-stat ${diffApproved ? "conflict-stat-diff" : ""}`}>
+                        <strong>{cloudApproved}</strong> materias cargadas
+                      </div>
+                      <div className={`conflict-card-stat ${diffProm ? "conflict-stat-diff" : ""}`}>
+                        Promedio: <strong>{cloudProm}</strong>
+                      </div>
+                      {showPrio && (
+                        <div className={`conflict-card-stat ${diffPrio ? "conflict-stat-diff" : ""}`}>
+                          Priorizar intermedio: <strong>{cloudPrio ? "Activado" : "Desactivado"}</strong>
+                        </div>
+                      )}
+                      <div className={`conflict-card-stat ${diffSlots ? "conflict-stat-diff" : ""}`}>
+                        <strong>{cloudSlots}</strong> estado(s) guardado(s)
+                      </div>
+                      {syncConflictModal.cloudData.updatedAt > 0 && (
+                        <div className="conflict-card-date">
+                          Última actualización: {new Date(syncConflictModal.cloudData.updatedAt).toLocaleString("es-AR")}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="conflict-card">
+                      <div className="conflict-card-title">💻 Los de este dispositivo</div>
+                      <div className={`conflict-card-stat ${diffApproved ? "conflict-stat-diff" : ""}`}>
+                        <strong>{localApproved}</strong> materias cargadas
+                      </div>
+                      <div className={`conflict-card-stat ${diffProm ? "conflict-stat-diff" : ""}`}>
+                        Promedio: <strong>{localProm}</strong>
+                      </div>
+                      {showPrio && (
+                        <div className={`conflict-card-stat ${diffPrio ? "conflict-stat-diff" : ""}`}>
+                          Priorizar intermedio: <strong>{localPrio ? "Activado" : "Desactivado"}</strong>
+                        </div>
+                      )}
+                      <div className={`conflict-card-stat ${diffSlots ? "conflict-stat-diff" : ""}`}>
+                        <strong>{localSlots}</strong> estado(s) guardado(s)
+                      </div>
+                      <div className="conflict-card-date">Estado local actual</div>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             <div className="conflict-actions">

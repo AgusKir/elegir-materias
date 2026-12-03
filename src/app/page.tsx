@@ -318,6 +318,7 @@ export default function Page() {
   const [myProfile, setMyProfile] = useState<PublicProfile | null>(null);
   const [profileLoaded, setProfileLoaded] = useState<boolean>(false);
   const [showProfileModal, setShowProfileModal] = useState<boolean>(false);
+  const [returnToFriendsDrawer, setReturnToFriendsDrawer] = useState<boolean>(false);
   const [showFriendsDrawer, setShowFriendsDrawer] = useState<boolean>(false);
   const [friendMapTarget, setFriendMapTarget] = useState<FriendView | null>(null);
   const [friendRequests, setFriendRequests] = useState<FriendRequestDoc[]>([]);
@@ -442,13 +443,24 @@ export default function Page() {
     });
     setSaveStates(loadedSaveStates);
 
-    // Load collapsed years
-    const savedCollapsed = localStorage.getItem("collapsedYears");
-    if (savedCollapsed) {
-      try {
-        setCollapsedYears(JSON.parse(savedCollapsed));
-      } catch (e) {
-        console.error("Error loading collapsedYears", e);
+    // Load collapsed years (auto-collapse all on mobile entry without saving to localStorage)
+    if (typeof window !== "undefined" && window.innerWidth <= 768) {
+      setCollapsedYears({
+        primero: true,
+        segundo: true,
+        tercero: true,
+        cuarto: true,
+        quinto: true,
+        transversales: true,
+      });
+    } else {
+      const savedCollapsed = localStorage.getItem("collapsedYears");
+      if (savedCollapsed) {
+        try {
+          setCollapsedYears(JSON.parse(savedCollapsed));
+        } catch (e) {
+          console.error("Error loading collapsedYears", e);
+        }
       }
     }
 
@@ -606,10 +618,7 @@ export default function Page() {
       applyColorBlindMode(active.colorBlindMode);
     }
 
-    if (active.collapsedYears) {
-      setCollapsedYears(active.collapsedYears);
-      localStorage.setItem("collapsedYears", JSON.stringify(active.collapsedYears));
-    }
+    // collapsedYears is intentionally kept local-only (not overridden by cloud)
 
     const nextSlots: Record<number, SaveState | null> = { 1: null, 2: null, 3: null };
     [1, 2, 3].forEach(slotId => {
@@ -2558,7 +2567,7 @@ export default function Page() {
       )}
 
       {/* Stats Dashboard */}
-      <section className="stats-dashboard glass-card">
+      <section className={`stats-dashboard glass-card ${activeTab === "horarios" ? "hide-mobile-horarios" : ""}`}>
         <div className="stat-item">
           <div className="stat-value completed">{stats.approved} / {stats.total}</div>
           <div className="stat-label">Materias Completadas</div>
@@ -3679,10 +3688,20 @@ export default function Page() {
           photoURL={user.photoURL}
           defaultDisplayName={user.displayName || "Estudiante"}
           currentProfile={myProfile}
-          onClose={() => setShowProfileModal(false)}
+          onClose={() => {
+            setShowProfileModal(false);
+            if (returnToFriendsDrawer) {
+              setReturnToFriendsDrawer(false);
+              setShowFriendsDrawer(true);
+            }
+          }}
           onSaved={(savedProfile) => {
             setMyProfile(savedProfile);
             setShowProfileModal(false);
+            if (returnToFriendsDrawer) {
+              setReturnToFriendsDrawer(false);
+              setShowFriendsDrawer(true);
+            }
             showToast(
               needsUsernameOnboarding
                 ? `¡Bienvenido, @${savedProfile.username}!`
@@ -3708,6 +3727,7 @@ export default function Page() {
           setFriendMapTarget(friend);
         }}
         onOpenProfileSettings={() => {
+          setReturnToFriendsDrawer(true);
           setShowFriendsDrawer(false);
           setShowProfileModal(true);
         }}

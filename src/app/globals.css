@@ -1926,7 +1926,8 @@ body.theme-pink .search-input {
 }
 
 /* Footer logo inversion for light mode visibility */
-.light-mode .footer-link-btn img {
+.light-mode .footer-link-btn img,
+body.theme-pink .footer-link-btn img {
   filter: invert(1);
 }
 
@@ -6121,4 +6122,170 @@ body.theme-lavender .main-title {
 
 .aplazos-notice-popover p {
   color: var(--text-primary);
+}
+
+.day-short {
+  display: none;
+}
+
+/* =========================================================
+   MOBILE RESPONSIVE POLISH
+   ========================================================= */
+@media (max-width: 768px) {
+  /* Hide "Aprobar las materias de:" on mobile */
+  .quick-select-card {
+    display: none;
+  }
+
+  /* Hide KPIs when in Horarios tab on mobile */
+  .stats-dashboard.hide-mobile-horarios {
+    display: none;
+  }
+
+  /* Prevent info tooltips from going out of bounds */
+  .help-trigger::after {
+    width: min(220px, 78vw);
+    left: auto;
+    right: 0;
+    transform: translateX(0) scale(0.95);
+  }
+
+  .help-trigger:hover::after {
+    transform: translateX(0) scale(1);
+  }
+
+  /* Map: full-width search & move toolbar (search + legends) below the map */
+  .graph-search-box {
+    width: 100%;
+  }
+
+  .graph-plane-wrapper .graph-toolbar {
+    order: 2;
+  }
+
+  .graph-plane-wrapper .graph-legend {
+    order: 3;
+  }
+
+  .graph-plane-wrapper .graph-plane-scroll-container {
+    order: 1;
+    min-height: 520px;
+  }
+
+  /* Compact Horarios grids on mobile */
+  .day-full {
+    display: none;
+  }
+
+  .day-short {
+    display: inline;
+  }
+
+  .horarios-section.glass-card {
+    padding: 14px 8px;
+  }
+
+  .horarios-solution-card {
+    padding: 10px 6px;
+  }
+
+  .horarios-grid-wrapper {
+    overflow-x: hidden;
+  }
+
+  .horarios-grid-table,
+  .horarios-avail-table,
+  .horarios-result-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+    font-size: 0.7rem;
+    border-spacing: 2px;
+  }
+
+  .horarios-grid-table th,
+  .horarios-avail-table th,
+  .horarios-result-table th {
+    font-size: 0.64rem;
+    padding: 4px 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .horarios-corner-cell,
+  .horarios-row-label {
+    width: 42px;
+    padding: 2px 0 !important;
+    text-align: center;
+  }
+
+  .horarios-turno-name {
+    font-size: 0.68rem;
+  }
+
+  .horarios-turno-range {
+    font-size: 0.56rem;
+  }
+
+  .horarios-avail-cell {
+    min-height: 32px;
+    font-size: 0;
+    color: transparent;
+    padding: 0;
+  }
+
+  .horarios-result-cell {
+    min-width: 0;
+    height: 44px;
+    padding: 2px;
+    overflow: hidden;
+  }
+
+  .horarios-placed-subject {
+    padding: 2px 3px;
+    font-size: 0.62rem;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .horarios-placed-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+
+  .horarios-placed-meta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    font-size: 0.56rem;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Truncate long username in top bar so it doesn't push buttons off-screen */
+  .user-profile-name {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Stack Calculadora / Mapa / Horarios vertically on narrow screens */
+  .main-tab-nav {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border-radius: var(--radius-md);
+    padding: 6px;
+    gap: 4px;
+  }
+
+  .tab-nav-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }

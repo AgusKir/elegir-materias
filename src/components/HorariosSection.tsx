@@ -6,6 +6,7 @@ import { ParsedResultItem, SubjectStatus } from '../types';
 import { PREVIOUS_SUBJECTS_3671 } from '../utils/planDeEstudios';
 import {
   DAYS,
+  DAYS_SHORT,
   getComisiones,
   isNoOfertada,
   parseComisionCode,
@@ -315,8 +316,11 @@ export default function HorariosSection({
             <thead>
               <tr>
                 <th className="horarios-corner-cell">Turno</th>
-                {DAYS.map((day) => (
-                  <th key={day}>{day}</th>
+                {DAYS.map((day, idx) => (
+                  <th key={day}>
+                    <span className="day-full">{day}</span>
+                    <span className="day-short">{DAYS_SHORT[idx]}</span>
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -586,8 +590,11 @@ export default function HorariosSection({
                     <thead>
                       <tr>
                         <th className="horarios-corner-cell">Turno</th>
-                        {DAYS.map((d) => (
-                          <th key={d}>{d}</th>
+                        {DAYS.map((d, idx) => (
+                          <th key={d}>
+                            <span className="day-full">{d}</span>
+                            <span className="day-short">{DAYS_SHORT[idx]}</span>
+                          </th>
                         ))}
                       </tr>
                     </thead>
@@ -935,8 +942,11 @@ export default function HorariosSection({
                                   <thead>
                                     <tr>
                                       <th className="horarios-corner-cell">Turno</th>
-                                      {DAYS.map((d) => (
-                                        <th key={d}>{d}</th>
+                                      {DAYS.map((d, idx) => (
+                                        <th key={d}>
+                                          <span className="day-full">{d}</span>
+                                          <span className="day-short">{DAYS_SHORT[idx]}</span>
+                                        </th>
                                       ))}
                                     </tr>
                                   </thead>

@@ -322,7 +322,7 @@ export async function saveUserCloudData(
   if (!db) throw new Error("FIRESTORE_NOT_AVAILABLE");
   const payload = buildCloudPayload(active, saveSlots);
   const ref = doc(db, "users", uid);
-  await setDoc(ref, payload);
+  await setDoc(ref, payload, { merge: true });
   return payload.updatedAt;
 }
 

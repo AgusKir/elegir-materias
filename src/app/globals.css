@@ -278,7 +278,7 @@ body {
   gap: 10px;
   animation: fadeIn 0.15s ease-out;
   box-shadow: var(--shadow-lg);
-  background: rgba(15, 23, 42, 0.96);
+  background: var(--bg-dropdown);
 }
 
 .accessibility-dropdown.glass-card,
@@ -444,7 +444,7 @@ body {
   gap: 12px;
   animation: fadeIn 0.15s ease-out;
   box-shadow: var(--shadow-lg);
-  background: rgba(15, 23, 42, 0.96);
+  background: var(--bg-dropdown);
 }
 
 .user-dropdown-header {
@@ -959,7 +959,7 @@ body {
   z-index: 30;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(15, 23, 42, 0.96);
+  background: var(--bg-dropdown);
   border: 1px solid var(--border-color);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(12px);
@@ -970,8 +970,9 @@ body {
   min-width: 175px;
 }
 
-.light-mode .desaprobados-editor {
-  background: rgba(255, 255, 255, 0.98);
+.light-mode .desaprobados-editor,
+body.theme-pink .desaprobados-editor {
+  background: var(--bg-dropdown);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
 }
 

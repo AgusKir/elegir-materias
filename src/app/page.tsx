@@ -295,7 +295,24 @@ export default function Page() {
             // ignore storage errors
           }
         } else {
-          setAplazosAcknowledged(false);
+          let localAck = false;
+          try {
+            localAck = localStorage.getItem("elegir-materias:aplazos-acknowledged") === "1";
+          } catch {
+            // ignore storage errors
+          }
+          if (localAck) {
+            setAplazosAcknowledged(true);
+            if (db) {
+              setDoc(
+                doc(db, "users", user.uid),
+                { aplazos: failedCount, aplazosAcknowledged: true },
+                { merge: true }
+              ).catch(() => { });
+            }
+          } else {
+            setAplazosAcknowledged(false);
+          }
         }
       })
       .catch(() => { });
